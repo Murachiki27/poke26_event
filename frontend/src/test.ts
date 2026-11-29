@@ -1,9 +1,9 @@
-import { FrameBuffer } from "./graphics/framebuffer";
+import { Flip, FrameBuffer } from "./graphics/framebuffer";
 
 const canvasEl = document.getElementById('app');
 if (!(canvasEl instanceof HTMLCanvasElement)) throw new Error('#app canvas not found');
 const canvas = canvasEl;
-const width = 16, height = 16;
+const width = 64, height = 64;
 
 const tex1 = new Uint8Array([
     0, 0, 1, 1, 0, 0,
@@ -44,7 +44,7 @@ function _rescale() {
 
 function _render() {
     fb.clear(0);
-    fb.blit(tex1, x, y, 6, 6, 0, 0, 1, 6);
+    fb.blit(tex1, x, y, 6, 6, 0, 0, 1, 6, Flip.HV);
     fb.store(img);
     ctx?.putImageData(img, 0, 0);
     scCtx.drawImage(buf, 0, 0, width * scale, height * scale);

@@ -156,7 +156,7 @@ final class CommandHandler
 
         foreach ($results as $result) {
             if ($result->leave) {
-                Sender::roomLeft($result->connection);
+                Sender::roomLeft($result->connection, $result->force);
             } else {
                 Sender::roomUserUpdated($result->connection, $result->room_state);
             }

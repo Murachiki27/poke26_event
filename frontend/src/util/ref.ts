@@ -17,3 +17,21 @@ export class DefferedConst<T> {
         this._value = val;
     }
 }
+
+export type Ref<T> = { value: T };
+export type RefOr<T> = T | Ref<T>;
+
+export function isRef<T>(val: RefOr<T>): val is Ref<T> {
+    return (
+        typeof val === "object" && val !== null && 'value' in val
+    );
+}
+
+export function orRef<T>(value: RefOr<T>): Ref<T> {
+    return isRef(value) ? value : asRef(value);
+}
+
+export function asRef<T>(value: T): Ref<T> {
+    return { value: value };
+}
+

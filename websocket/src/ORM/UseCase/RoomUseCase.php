@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Poke26\App\ORM\UseCase;
 
 use Poke26\App\Exception\CacheNotFoundException;
+use Poke26\App\Exception\RoomNotFoundException;
 use Poke26\App\ORM\Cache\ConnectionCache;
 use Poke26\App\ORM\Cache\RoomCache;
 use Poke26\App\ORM\Repository\RoomRepository;
@@ -81,7 +82,7 @@ final class RoomUseCase
         return $room_state;
     }
 
-    public function join(TcpConnection $connection, string $session_id, string $code): RoomState
+    public function join(TcpConnection $connection, string $session_id, string $code): ?RoomState
     {
         $conn_state = $this->conn_cache->fetch($connection->id);
         if ($conn_state === null) {
@@ -95,7 +96,7 @@ final class RoomUseCase
         }
         $room_state = $this->room_cache->fetch($code);
         if ($room_state === null) {
-            throw new CacheNotFoundException('Room not found');// ルームが見つからない場合はNG
+            throw new RoomNotFoundException();// ルームが見つからない場合はNG
         }
         $user = $this->user_repo->fetchFirstById($conn_state->user_id);
         if ($user === null) {
@@ -178,11 +179,12 @@ final class RoomUseCase
         foreach ($connection_ids as $connection_id) {
             $cs = $this->conn_cache->fetch($connection_id);
             if ($cs !== null) {
+                $force = $cs->user_id !== $conn_state->user_id && !$room_state->hasUser1();
                 $leave = $cs->user_id === $conn_state->user_id || !$room_state->hasUser1();
                 if ($leave) {
                     $cs->clearRoomCode();// 接続のルームを消す
                 }
-                $results[] = new RoomLeaveResult($cs->connection, $room_state, $leave);
+                $results[] = new RoomLeaveResult($cs->connection, $room_state, $leave, $force);
             }
         }
         return $results;
@@ -225,7 +227,7 @@ final class RoomUseCase
                     if ($leave) {
                         $cs->clearRoomCode();// 接続のルームを消す
                     }
-                    $results[] = new RoomLeaveResult($cs->connection, $room_state, $leave);
+                    $results[] = new RoomLeaveResult($cs->connection, $room_state, $leave, true);
                 }
             }
         }

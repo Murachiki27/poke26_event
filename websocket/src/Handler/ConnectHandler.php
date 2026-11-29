@@ -36,7 +36,7 @@ class ConnectHandler
         // 切断になった際に残されたメンバーに通知する
         foreach ($results as $result) {
             if ($result->leave) {
-                Sender::roomLeft($result->connection);
+                Sender::roomLeft($result->connection, $result->force);
             } else {
                 Sender::roomUserUpdated($result->connection, $result->room_state);
             }

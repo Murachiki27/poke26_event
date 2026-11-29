@@ -4,6 +4,15 @@ export type ColorValue = 0 | 1 | 2 | 3;
 
 export type ColorMapper = (val: number) => number;
 
+export const Flip = {
+    NONE: 0,// 反転なし
+    H: 1 << 0,// 横反転
+    V: 1 << 1,// 縦反転
+    HV: 3,// 縦横反転
+} as const;
+
+export type FlipFlag = (typeof Flip)[keyof typeof Flip];
+
 export class FrameBuffer {
 
     private readonly buf: Uint8Array;
@@ -25,11 +34,11 @@ export class FrameBuffer {
         this.buf.fill(color);
     }
 
-    public blit(src: Uint8Array, x: number, y: number, w: number, h: number, u: number, v: number, scale: number, srcW: number): void {
-        this._blit(src, x, y, w, h, u, v, scale, srcW);
+    public blit(src: Uint8Array, x: number, y: number, w: number, h: number, u: number, v: number, scale: number, srcW: number, flip: FlipFlag = Flip.NONE): void {
+        this._blit(src, x, y, w, h, u, v, scale, srcW, flip);
     }
 
-    private _blit(src: Uint8Array, x: number, y: number, w: number, h: number, u: number, v: number, scale: number, sw: number, transparent: ColorValue | null = null): void {
+    private _blit(src: Uint8Array, x: number, y: number, w: number, h: number, u: number, v: number, scale: number, sw: number, flip: FlipFlag = Flip.NONE, transparent: ColorValue | null = null): void {
         if (w <= 0 || h <= 0 || scale <= 0) return;
 
         // 画面内にクリップした描画先範囲
@@ -39,17 +48,31 @@ export class FrameBuffer {
         const y1 = Math.min(this.height, y + h);
         if (x0 >= x1 || y0 >= y1) return;
 
+        const isFlipH = (flip & Flip.H) !== 0;
+        const isFlipV = (flip & Flip.V) !== 0;
+
         // 等倍：行ごとにコピー
         if (scale === 1) {
             const len = x1 - x0;
+            const step = isFlipH ? -1 : 1;
             for (let dy = y0; dy < y1; dy++) {
-                const si = (v + dy - y) * sw + u + (x0 - x);
+                // 描画先の行 → 元画像の行（縦反転なら上下を入れ替える）
+                const row = isFlipV ? h - 1 - (dy - y) : dy - y;
+                const rowBase = (v + row) * sw;
                 const di = dy * this.width + x0;
-                if (transparent === null) {
+                
+                // 描画先 x0 に対応する元画像の列（横反転なら右端側から読む）
+                const col = isFlipH ? w - 1 - (x0 - x) : x0 - x;
+                const si = rowBase + u + col;
+                // const si = (v + dy - y) * sw + u + (x0 - x);
+                // const di = dy * this.width + x0;
+                if (transparent === null && !isFlipH) {
+                    // 反転なし(または縦のみ)＋透過なし: 行コピーで高速化
                     this.buf.set(src.subarray(si, si + len), di);
                 } else {
                     for (let i = 0; i < len; i++) {
-                        const c = src[si + i];
+                        // const c = src[si + i];
+                        const c = src[si + i * step];
                         if (c !== transparent)
                             this.buf[di + i] = c;
                     }

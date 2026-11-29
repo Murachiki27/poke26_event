@@ -1,5 +1,6 @@
 import { Screen, tileToPixel } from "../graphics/screen";
 import { drawSpriteUI, drawSpriteUIRepeat, drawTextUI, drawWindowUI, ICON_UVS } from "../graphics/ui";
+import { orRef, type Ref, type RefOr } from "../util/ref";
 import { addButtonElement, addInputBox } from "./htmlelement";
 
 export type UIBaseOption = {
@@ -93,8 +94,39 @@ export abstract class UIBase {
     }
 }
 
+export class UIList extends UIBase {
+    protected list: UIBase[];
+
+    constructor(list: UIBase[]) {
+        super({ tx: 0, ty: 0, tileWidth: 0, tileHeight: 0 });
+        this.list = list;
+    }
+
+    protected updateScreen(): void {
+        this.list.forEach(ui => ui.update());
+    }
+
+    protected renderScreen(screen: Screen): void {
+        this.list.forEach(ui => ui.render(screen));
+    }
+
+    protected pointerDownScreen(x: number, y: number): void {
+        this.list.forEach(ui => ui.pointerDown(x, y));
+    }
+
+    setVisible(visible: boolean): void {
+        super.setVisible(visible);
+        this.list.forEach(ui => ui.setVisible(visible));
+    }
+
+    onClose(): void {
+        this.list.forEach(ui => ui.onClose());
+    }
+}
+
 export type UIButtonOption = UIBaseOption & {
-    label: { value: string, tx: number, ty: number },
+    label: string | { value: string, tx: number, ty: number },
+    clickEvent?: (ev: PointerEvent, btn: UIButton) => void;
 };
 
 export class UIButton extends UIBase {
@@ -104,9 +136,22 @@ export class UIButton extends UIBase {
 
     constructor(scrren: Screen, option: UIButtonOption) {
         super(option);
-        this.buttonEl = addButtonElement(scrren, option.label.value, option.tx, option.ty, option.tileWidth, option.tileHeight);
-        this.labelX = option.label.tx;
-        this.labelY = option.label.ty;
+        if (typeof option.label === "string") {
+            this.buttonEl = addButtonElement(scrren, option.label, option.tx, option.ty, option.tileWidth, option.tileHeight);
+            this.labelX = this.tx + Math.floor(option.tileWidth / 2 - option.label.length / 2);
+            this.labelY = this.ty + Math.floor((option.tileHeight) / 2);
+        } else {
+            this.buttonEl = addButtonElement(scrren, option.label.value, option.tx, option.ty, option.tileWidth, option.tileHeight);
+            this.labelX = option.label.tx;
+            this.labelY = option.label.ty;
+        }
+        
+        if (option.clickEvent) {
+            const handler = option.clickEvent;
+            this.buttonEl.addEventListener('pointerdown', (ev: PointerEvent) => {
+                handler(ev, this);
+            });
+        }
     }
 
     addClickEvent(handler: (this: HTMLButtonElement, ev: PointerEvent) => any): void {
@@ -130,11 +175,14 @@ export class UIButton extends UIBase {
 }
 
 export type UIInputOption = UIBaseOption & {
-    name: string,
+    title: string,
+    name?: string,
+    value?: string,
     maxLength?: number,
 };
 
 export class UIInput extends UIBase {
+    readonly name: string;
     private inputEl: HTMLInputElement;
     private title: string;
     private isFocused: boolean = false;
@@ -145,10 +193,14 @@ export class UIInput extends UIBase {
 
     constructor(scrren: Screen, option: UIInputOption) {
         super(option);
-        this.inputEl = addInputBox(scrren, option.name, option.tx + 1, option.ty + 1, option.tileWidth - 2, option.tileHeight - 2);
-        this.title = option.name;
+        this.inputEl = addInputBox(scrren, option.name ?? option.title, option.tx + 1, option.ty + 1, option.tileWidth - 2, option.tileHeight - 2);
+        this.name = this.inputEl.name;
+        this.title = option.title;
         if (option.maxLength) {
             this.inputEl.maxLength = option.maxLength;
+        }
+        if (option.value) {
+            this.inputEl.value = option.value;
         }
         this.inputEl.addEventListener('compositionstart', () => {
             this.isComposing = true;
@@ -214,6 +266,70 @@ export class UIInput extends UIBase {
     }
 }
 
+export type UIFormOnSubmitAction = (form: UIForm) => void;
+
+export type UIFormOption = UIBaseOption & {
+    inputs: UIInputOption[];
+    okButton: UIButtonOption;
+    onSubmit?: UIFormOnSubmitAction;
+};
+
+export class UIForm extends UIBase {
+    private inputs: UIInput[];
+    private okButton: UIButton;
+
+    constructor(screen: Screen, option: UIFormOption) {
+        super(option);
+        this.inputs = [];
+        for (const input of option.inputs) {
+            this.inputs.push(new UIInput(screen, input));
+        }
+        this.okButton = new UIButton(screen, option.okButton);
+
+        const onSubmit = option.onSubmit ?? null;
+        this.okButton.addClickEvent(() => onSubmit?.(this));
+    }
+
+    protected renderScreen(screen: Screen): void {
+        this.inputs.forEach(input => input.render(screen));
+        this.okButton.render(screen);
+    }
+
+    protected updateScreen(): void {
+        this.inputs.forEach(input => input.update());
+        this.okButton.update();
+    }
+
+    protected pointerDownScreen(x: number, y: number): void {
+        this.inputs.forEach(input => input.pointerDown(x, y));
+        this.okButton.pointerDown(x, y);
+    }
+
+    setVisible(visible: boolean): void {
+        super.setVisible(visible);
+        this.inputs.forEach(input => input.setVisible(visible));
+        this.okButton.setVisible(visible);
+    }
+
+    onClose(): void {
+        this.inputs.forEach(input => input.onClose());
+        this.okButton.onClose();
+    }
+
+    resetForm(): void {
+        this.inputs.forEach(input => input.setText(""));
+    }
+
+    getInputValue(name: string): string | undefined {
+        for (const input of this.inputs) {
+            if (input.name === name) {
+                return input.getText();
+            }
+        }
+        return undefined;
+    }
+}
+
 export type UISelectorOption = UIBaseOption & {
     items: string[],
 };
@@ -273,5 +389,35 @@ export class UISelector extends UIBase {
     setItems(items: string[]): void {
         this.items = items;
     }
+}
+
+export type UITextOption = {
+    tx: number;
+    ty: number;
+    box?: UIBaseOption & { title?: string; };
+};
+
+export class UIText extends UIBase {
+    private texts: Ref<string[]>;
+    private box: (UIBaseOption & { title?: string; }) | null;
+
+    constructor(texts: RefOr<string[]>, option: UITextOption) {
+        super({ tx: option.tx, ty: option.ty, tileWidth: 0, tileHeight: 0 });
+        this.texts = orRef(texts);
+        this.box = option.box ?? null;
+    }
+
+    protected renderScreen(screen: Screen): void {
+        if (this.box !== null) {
+            drawWindowUI(screen, this.box.tx, this.box.ty, this.box.tileWidth, this.box.tileHeight);
+            if (this.box.title) {
+                drawTextUI(screen, this.box.title, this.box.tx + 2, this.box.ty);
+            }
+        }
+        this.texts.value.forEach((text, i) => {
+            drawTextUI(screen, text, this.tx, this.ty + i * 2);
+        });
+    }
+
 }
 

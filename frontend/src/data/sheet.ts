@@ -11,6 +11,10 @@ export const SHEET_TYPE = {
         index: 1,
         path: 'assets/sheet/op.sgb',
     },
+    effect: {
+        index: 2,
+        path: 'assets/sheet/effect.sgb',
+    },
 } as const;
 export type SheetType = keyof typeof SHEET_TYPE;
 

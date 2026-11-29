@@ -86,10 +86,11 @@ class Sender
         ]));
     }
 
-    public static function roomLeft(TcpConnection $connection): void
+    public static function roomLeft(TcpConnection $connection, bool $force = false): void
     {
         $connection->send(json_encode([
             'type' => 'room_left',
+            'force' => $force,
         ]));
     }
 

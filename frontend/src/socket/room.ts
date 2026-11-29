@@ -32,6 +32,10 @@ export type RoomReadyData = SessionData & {
     state: boolean;
 }
 
+export type RoomLeaveData = SessionData & {
+    type: string;
+}
+
 export function roomList(session_id: string): RoomListData {
     return { type: "rooms", session_id };
 }
@@ -46,6 +50,10 @@ export function roomJoin(session_id: string, code: string): RoomJoinData {
 
 export function roomReady(session_id: string, state: boolean): RoomReadyData {
     return { type: "ready", session_id, state };
+}
+
+export function roomLeave(session_id: string): RoomLeaveData {
+    return { type: "leave", session_id };
 }
 
 

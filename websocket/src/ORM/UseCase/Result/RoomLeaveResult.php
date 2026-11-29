@@ -11,7 +11,8 @@ final class RoomLeaveResult
     public function __construct(
         readonly TcpConnection $connection,
         readonly RoomState $room_state,
-        readonly bool $leave
+        readonly bool $leave,
+        readonly bool $force = false,
     ) {
     }
 }

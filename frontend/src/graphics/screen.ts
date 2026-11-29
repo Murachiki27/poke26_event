@@ -1,6 +1,6 @@
 import { SHEET_WIDTH } from "../data/sheet.ts";
 import type {Sprite} from "../io/asset.ts";
-import { FrameBuffer, type ColorMapper } from "./framebuffer.ts";
+import { Flip, FrameBuffer, type ColorMapper, type FlipFlag } from "./framebuffer.ts";
 
 export const TILE_PIXEL = 8;
 const PALLET = ['#e0f8d0', '#88c070', '#346856', '#081820'] as const;
@@ -126,15 +126,18 @@ export class Screen {
         this.ctx.drawImage(img, u ?? 0, v ?? 0, uW ?? 256, uH ?? 256, x, y, w, h);
     }
 
-    public blitImage(img: Uint8Array, x: number, y: number, w: number, h: number, u: number, v: number): void {
-        this.frameBuffer.blit(img, x, y, w, h, u, v, 1, SHEET_WIDTH);
+    public blitImage(img: Uint8Array, x: number, y: number, w: number, h: number, u: number, v: number, flip: FlipFlag = Flip.NONE): void {
+        this.frameBuffer.blit(img, x, y, w, h, u, v, 1, SHEET_WIDTH, flip);
     }
 
-    public blitCell(img: Uint8Array, tx: number, ty: number, tw: number, th: number, tu: number, tv: number): void {
+    public blitCell(img: Uint8Array, tx: number, ty: number, tw: number, th: number, tu: number, tv: number, flip: FlipFlag = Flip.NONE): void {
         const w = tw * TILE_PIXEL, h = th * TILE_PIXEL;
-        this.blitImage(img, tx * TILE_PIXEL, ty * TILE_PIXEL, w, h, tu * TILE_PIXEL, tv * TILE_PIXEL);
+        this.blitImage(img, tx * TILE_PIXEL, ty * TILE_PIXEL, w, h, tu * TILE_PIXEL, tv * TILE_PIXEL, flip);
     }
 
+    /**
+     * @deprecated
+     */
     public drawTile(
         img: CanvasImageSource, tx: number, ty: number, tw: number, th: number, tu: number, tv: number
     ): void {
@@ -143,6 +146,9 @@ export class Screen {
     }
 
     // ---- 描画パーツ ----------------------------------------------------
+    /**
+     * @deprecated
+     */
     public drawRect(x: number, y: number, w: number, h: number, color: string): void {
         this.ctx.fillStyle = color;
         this.ctx.fillRect(x, y, w, h);

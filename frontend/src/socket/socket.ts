@@ -11,6 +11,12 @@ export type Data = {
     type: string;
 };
 
+export type ErrorData = {
+    type: 'error';
+    code: number;
+    message: string;
+};
+
 export type UserCreatedData = {
     type: 'user_created';
     session_id: string;
@@ -31,6 +37,11 @@ export type RoomCreatedData = {
     code: string;
 };
 
+export type RoomLeftData = {
+    type: 'room_left';
+    force: boolean;
+};
+
 export type RoomUserUpdatedData = {
     type: 'room_user_updated';
     users: {
@@ -40,7 +51,7 @@ export type RoomUserUpdatedData = {
     }[];
 };
 
-export type ResponseData = UserCreatedData | RoomListData | RoomCreatedData | RoomUserUpdatedData;
+export type ResponseData = ErrorData | UserCreatedData | RoomListData | RoomCreatedData | RoomLeftData | RoomUserUpdatedData;
 
 type WsOption = {
     open?: () => void;

@@ -94,7 +94,7 @@ registerScene(ID, (screen) => createEventScene([
     }),
     message(["では　はじめに　きみの　なまえを", "おしえて　もらおう！"]),
     input({
-        input: { name: ' なまえ ', tx: 1, ty: 12, tileWidth: 18, tileHeight: 5, maxLength: 8 },
+        input: { title: ' なまえ ', tx: 1, ty: 12, tileWidth: 18, tileHeight: 5, maxLength: 8 },
         button: { label: { value: 'けってい', tx: 8, ty: 19 }, tx: 7, ty: 18, tileWidth: 6, tileHeight: 3 },
     }, (value) => {
         userName = value;

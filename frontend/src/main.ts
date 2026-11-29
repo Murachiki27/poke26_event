@@ -15,6 +15,7 @@ import { calcEffect } from './graphics/effector.ts';
 // import { scene as openingScene } from './scene/opening.ts';
 import { SCREEN_PIXEL_HEIGHT, SCREEN_PIXEL_WIDTH } from './sys/device.ts';
 import { ID as DEBUG_ID } from './scene/debug.ts';
+import { loadUserData } from './sys/userdata.ts';
 
 // ---- 画面設定 (DMG: 160x144 / 4階調) -------------------------------
 
@@ -95,10 +96,12 @@ pushMsg();
 // }
 
 await loadSheets();
+await loadUserData();
 
 initScenes(screen);
 
-setScene(DEBUG_ID);
+// setScene(DEBUG_ID);
+setScene("battle");
 // let started = false;
 
 let tickCount = 0;
