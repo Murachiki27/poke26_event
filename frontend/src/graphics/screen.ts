@@ -42,6 +42,7 @@ export class Screen {
     private ctx: CanvasRenderingContext2D;
     private frameData: ImageData;
     private frameBuffer: FrameBuffer;
+    private spriteBuffer: FrameBuffer;
 
     private scale: number = 1;
 
@@ -64,6 +65,7 @@ export class Screen {
         
         this.frameData = ctx.createImageData(width, height);
         this.frameBuffer = new FrameBuffer(width, height);
+        this.spriteBuffer = new FrameBuffer(width, height);
 
         this.rescale();
     }
@@ -83,6 +85,7 @@ export class Screen {
 
     public clearBuffer(): void {
         this.frameBuffer.clear(0);
+        this.spriteBuffer.clear(0);
     }
 
     public setEffector(effector: ColorMapper): void {
@@ -91,6 +94,7 @@ export class Screen {
 
     public render(): void {
         this.frameBuffer.store(this.frameData);
+        this.spriteBuffer.store(this.frameData, 0);
         this.ctx.putImageData(this.frameData, 0, 0);
         this.screenCtx.drawImage(this.buf, 0, 0, this.width * this.scale, this.height * this.scale);
     }
@@ -127,12 +131,14 @@ export class Screen {
     }
 
     public blitImage(img: Uint8Array, x: number, y: number, w: number, h: number, u: number, v: number, flip: FlipFlag = Flip.NONE): void {
-        this.frameBuffer.blit(img, x, y, w, h, u, v, 1, SHEET_WIDTH, flip);
-    }
+        this.spriteBuffer.blit(img, x, y, w, h, u, v, 1, SHEET_WIDTH, flip);
+    }    
 
     public blitCell(img: Uint8Array, tx: number, ty: number, tw: number, th: number, tu: number, tv: number, flip: FlipFlag = Flip.NONE): void {
+        const x = tx * TILE_PIXEL, y = ty * TILE_PIXEL;
         const w = tw * TILE_PIXEL, h = th * TILE_PIXEL;
-        this.blitImage(img, tx * TILE_PIXEL, ty * TILE_PIXEL, w, h, tu * TILE_PIXEL, tv * TILE_PIXEL, flip);
+        const u = tu * TILE_PIXEL, v = tv * TILE_PIXEL;
+        this.frameBuffer.blit(img, x, y, w, h, u, v, 1, SHEET_WIDTH, flip);
     }
 
     /**

@@ -83,12 +83,15 @@ export class FrameBuffer {
         }
     }
 
-    public store(img: ImageData): void {
+    public store(img: ImageData, transparent?: ColorValue): void {
         for (let i = 0; i < this.buf.length; i++) {
             const j = i * 4;
             let p = this.buf[i];
             if (this.mapper !== null) {
                 p = this.mapper(p);
+            }
+            if (transparent !== undefined && p === transparent) {
+                continue;
             }
             const [r, gr, b] = palletToRgb(p);
             img.data[j] = r;

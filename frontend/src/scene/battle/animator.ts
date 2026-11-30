@@ -1,6 +1,7 @@
 import { Flip } from "../../graphics/framebuffer";
 import { TILE_PIXEL, type Screen } from "../../graphics/screen";
-import { renderEffect, renderEffectCell } from "./effect";
+import { renderEffect, renderEffectCell } from "../../graphics/battle/effect";
+import type { PokeState } from "./state";
 
 
 

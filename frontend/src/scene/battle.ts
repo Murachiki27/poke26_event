@@ -1,7 +1,7 @@
 import { getSpriteSheet } from "../data/sheet";
 import type { Screen } from "../graphics/screen";
 import { renderAnimation, resetAnimation, setAnimation, updateAnimation } from "./battle/animator";
-import { renderEffect, renderEffectCell } from "./battle/effect";
+import { renderEffect, renderEffectCell } from "../graphics/battle/effect";
 import { registerScene, Scene } from "./scene";
 
 

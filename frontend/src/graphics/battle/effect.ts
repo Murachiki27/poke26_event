@@ -1,6 +1,6 @@
 import { getSpriteSheet } from "../../data/sheet";
-import { Flip, type FlipFlag } from "../../graphics/framebuffer";
-import { TILE_PIXEL, type Screen } from "../../graphics/screen";
+import { Flip, type FlipFlag } from "../framebuffer";
+import { TILE_PIXEL, type Screen } from "../screen";
 
 const sheet = getSpriteSheet('effect');
 
