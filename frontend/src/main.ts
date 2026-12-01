@@ -16,6 +16,7 @@ import { calcEffect } from './graphics/effector.ts';
 import { SCREEN_PIXEL_HEIGHT, SCREEN_PIXEL_WIDTH } from './sys/device.ts';
 import { ID as DEBUG_ID } from './scene/debug.ts';
 import { loadUserData } from './sys/userdata.ts';
+import { getTilePaletteColor } from './graphics/palette.ts';
 
 // ---- 画面設定 (DMG: 160x144 / 4階調) -------------------------------
 
@@ -29,7 +30,8 @@ if (!(canvasEl instanceof HTMLCanvasElement)) throw new Error('#app canvas not f
 
 const screen: Screen = new Screen(canvasEl, SCREEN_PIXEL_WIDTH, SCREEN_PIXEL_HEIGHT);
 
-screen.setEffector(p => calcEffect(p));
+screen.setEffector(getTilePaletteColor);
+// screen.setEffector(p => calcEffect(p));
 
 // const opImg: HTMLCanvasElement = createSpriteSheet(await loadBinary(urlOp), i => hexToRgb(PAL[i]));
 // const uiImg: HTMLCanvasElement = createSpriteSheet(await loadBinary(urlUi), i => hexToRgb(PAL[i]));
@@ -111,10 +113,11 @@ function ticks(now: number): void {
     updateMsgBox();
     updateUI();
 
-    if (tickCount % 2 === 0) {
-        // okido.update();
-        updateScene(screen, now);
-    }
+    // if (tickCount % 2 === 0) {
+    //     // okido.update();
+    //     updateScene(screen, now);
+    // }
+    updateScene(screen, now);
 }
 
 function render(): void {

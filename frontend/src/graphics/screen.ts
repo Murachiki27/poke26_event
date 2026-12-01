@@ -1,6 +1,7 @@
 import { SHEET_WIDTH } from "../data/sheet.ts";
 import type {Sprite} from "../io/asset.ts";
 import { Flip, FrameBuffer, type ColorMapper, type FlipFlag } from "./framebuffer.ts";
+import { getTilePaletteColor } from "./palette.ts";
 
 export const TILE_PIXEL = 8;
 const PALLET = ['#e0f8d0', '#88c070', '#346856', '#081820'] as const;
@@ -66,7 +67,6 @@ export class Screen {
         this.frameData = ctx.createImageData(width, height);
         this.frameBuffer = new FrameBuffer(width, height);
         this.spriteBuffer = new FrameBuffer(width, height);
-
         this.rescale();
     }
 

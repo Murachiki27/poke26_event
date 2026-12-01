@@ -350,6 +350,11 @@ export class UISelector extends UIBase {
         this.handler = handler;
     }
 
+    reset(): void {
+        this.index = -1;
+        this.selected = false;
+    }
+
     protected renderScreen(screen: Screen): void {
         for (let i = 0; i < this.items.length; ++i) {
             if (i === this.index) {

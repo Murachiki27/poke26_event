@@ -13,10 +13,14 @@ type Sprite = {
 
 const effectSprites = {
     hitLarge: { u: 0, v: 0, w: 4, h: 4 },
+    hitMidium: { u: 4, v: 0, w: 3, h: 3 },
+    hitSmall: { u: 8, v: 0, w: 2, h: 2 },
 
     beam1: { u: 0, v: 12, w: 1, h: 1 },
     beam2: { u: 1, v: 12, w: 1, h: 1 },
     beamHead: { u: 2, v: 12, w: 2, h: 2 },
+
+    charging: { u: 10, v: 0, w: 1, h: 1 },
     
 } satisfies Record<string, Sprite>;
 

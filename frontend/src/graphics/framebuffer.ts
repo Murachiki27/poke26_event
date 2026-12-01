@@ -1,3 +1,4 @@
+import { getTilePalette, getTilePaletteColor } from "./palette";
 import { palletToRgb } from "./screen";
 
 export type ColorValue = 0 | 1 | 2 | 3;
@@ -90,6 +91,7 @@ export class FrameBuffer {
             if (this.mapper !== null) {
                 p = this.mapper(p);
             }
+            
             if (transparent !== undefined && p === transparent) {
                 continue;
             }
