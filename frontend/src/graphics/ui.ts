@@ -1,5 +1,5 @@
 import {tileToPixel, type Screen} from "./screen.ts";
-import { getSheet, getSpriteSheet } from '../data/sheet.ts';
+import { getSpriteSheet } from '../data/sheet.ts';
 
 type CharaOffset = {
     chars: string,

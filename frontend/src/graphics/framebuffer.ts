@@ -1,3 +1,4 @@
+import { W } from "../io/sgb";
 import { getTilePalette, getTilePaletteColor } from "./palette";
 import { palletToRgb } from "./screen";
 
@@ -80,14 +81,35 @@ export class FrameBuffer {
                 }
             }
         } else {
-
+            const w2 = w * scale;
+            const h2 = h * scale;
+            for (let dstY = 0; dstY < h2; ++dstY) {
+                const srcY = v + (dstY / scale) | 0;
+                for (let dstX = 0; dstX < w2; dstX++) {
+                    const srcX = u + (dstX / scale) | 0;
+                    const x2 = x + dstX;
+                    const y2 = y + dstY;
+                    this.buf[y2 * this.width + x2] = src[srcY * sw + srcX];
+                }
+            }
         }
     }
 
-    public store(img: ImageData, transparent?: ColorValue): void {
+    public store(img: ImageData, transparent?: ColorValue, scroller?: (i: number, x: number, y: number) => number): void {
         for (let i = 0; i < this.buf.length; i++) {
             const j = i * 4;
-            let p = this.buf[i];
+            let k = i;
+            if (scroller !== undefined) {
+                const x = i % this.width;
+                const y = Math.floor(i / this.width);
+                k = scroller(i, x, y);
+                const y2 = Math.floor(k / this.width);
+                if (k < 0 || k >= this.buf.length || y !== y2) {
+                    continue;
+                }
+            }
+
+            let p = this.buf[k];
             if (this.mapper !== null) {
                 p = this.mapper(p);
             }

@@ -33,6 +33,13 @@ export function pixelToTile(p: number): number {
     return Math.floor(p / TILE_PIXEL);
 }
 
+let scrollXFunc: ((i: number, x: number, y: number) => number) | null = null;
+
+export function setScrollXFunc(func: ((i: number, x: number, y: number) => number) | null): void {
+    scrollXFunc = func;
+}
+
+
 export class Screen {
     public readonly canvas: HTMLCanvasElement;
     public readonly width: number;
@@ -88,12 +95,13 @@ export class Screen {
         this.spriteBuffer.clear(0);
     }
 
-    public setEffector(effector: ColorMapper): void {
-        this.frameBuffer.setColorMapper(effector);
+    public setEffector(tileEffector: ColorMapper, spriteEffector: ColorMapper): void {
+        this.frameBuffer.setColorMapper(tileEffector);
+        this.spriteBuffer.setColorMapper(spriteEffector);
     }
 
     public render(): void {
-        this.frameBuffer.store(this.frameData);
+        this.frameBuffer.store(this.frameData, undefined, scrollXFunc ?? undefined);
         this.spriteBuffer.store(this.frameData, 0);
         this.ctx.putImageData(this.frameData, 0, 0);
         this.screenCtx.drawImage(this.buf, 0, 0, this.width * this.scale, this.height * this.scale);
@@ -139,6 +147,13 @@ export class Screen {
         const w = tw * TILE_PIXEL, h = th * TILE_PIXEL;
         const u = tu * TILE_PIXEL, v = tv * TILE_PIXEL;
         this.frameBuffer.blit(img, x, y, w, h, u, v, 1, SHEET_WIDTH, flip);
+    }
+
+    public blitCellScale(img: Uint8Array, tx: number, ty: number, scale: number, tu: number, tv: number, tw: number, th: number, flip: FlipFlag = Flip.NONE): void {
+        const x = tx * TILE_PIXEL, y = ty * TILE_PIXEL;
+        const w = tw * TILE_PIXEL, h = th * TILE_PIXEL;
+        const u = tu * TILE_PIXEL, v = tv * TILE_PIXEL;
+        this.frameBuffer.blit(img, x, y, w, h, u, v, scale, SHEET_WIDTH, flip);
     }
 
     /**
