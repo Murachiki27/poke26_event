@@ -21,6 +21,10 @@ const effectSprites = {
     beamHead: { u: 2, v: 12, w: 2, h: 2 },
 
     charging: { u: 10, v: 0, w: 1, h: 1 },
+
+    poof1: { u: 4, v: 8, w: 2, h: 2 },
+    poof2: { u: 8, v: 8, w: 2, h: 2 },
+    poof3: { u: 12, v: 8, w: 2, h: 2 },
     
 } satisfies Record<string, Sprite>;
 

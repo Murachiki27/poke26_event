@@ -19,3 +19,4 @@ export async function loadBinary(url: URL|string): Promise<Uint8Array> {
     const arrayBuffer = await response.arrayBuffer();
     return unpack(new Uint8Array(arrayBuffer));
 }
+

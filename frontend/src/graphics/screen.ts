@@ -1,4 +1,5 @@
 import { SHEET_WIDTH } from "../data/sheet.ts";
+import type { SpriteBuffer } from "../data/sprite.ts";
 import type {Sprite} from "../io/asset.ts";
 import { Flip, FrameBuffer, type ColorMapper, type FlipFlag } from "./framebuffer.ts";
 import { getTilePaletteColor } from "./palette.ts";
@@ -154,6 +155,26 @@ export class Screen {
         const w = tw * TILE_PIXEL, h = th * TILE_PIXEL;
         const u = tu * TILE_PIXEL, v = tv * TILE_PIXEL;
         this.frameBuffer.blit(img, x, y, w, h, u, v, scale, SHEET_WIDTH, flip);
+    }
+
+    public blitTileBuf(
+        buf: SpriteBuffer, tx: number, ty: number,
+        tu: number = 0, tv: number = 0, tw: number = buf.tileWidth, th: number = buf.tileHeight
+    ): void {
+        const x = tx * TILE_PIXEL, y = ty * TILE_PIXEL;
+        const w = tw * TILE_PIXEL, h = th * TILE_PIXEL;
+        const u = tu * TILE_PIXEL, v = tv * TILE_PIXEL;
+        this.frameBuffer.blit(buf.buf, x, y, w, h, u, v, 1, buf.tileWidth * TILE_PIXEL);
+    }
+
+    public blitTileBufMatrixPick(
+        buf: SpriteBuffer, tx: number, ty: number, toffsets: number[]
+    ): void {
+        for (let i = 0; i < toffsets.length; i++) {
+            for (let j = 0; j < toffsets.length; j++) {
+                this.blitTileBuf(buf, tx + j, ty + i, toffsets[j], toffsets[i], 1, 1);
+            }
+        }
     }
 
     /**

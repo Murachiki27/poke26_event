@@ -21,8 +21,12 @@ export const SHEET_TYPE = {
         index: 2,
         path: 'assets/sheet/effect.sgb',
     },
-    battleBack: {
+    battleFront: {
         index: 3,
+        path: 'assets/sheet/btlfront.sgb',
+    },
+    battleBack: {
+        index: 4,
         path: 'assets/sheet/btlback.sgb',
     },
 } as const;
@@ -33,22 +37,6 @@ export const SHEET_WIDTH = 256;
 export const SHEET_HEIGHT = 256;
 
 const _binSheets: DefferedConst<Uint8Array>[] = Array(Object.keys(SHEET_TYPE).length).fill(null).map(() => new DefferedConst<Uint8Array>());
-
-function scale(src: Uint8Array, scale: number) {
-    const width = SHEET_WIDTH * scale;
-    const height = SHEET_HEIGHT * scale;
-    const dst = new Uint8Array(width * height);
-
-    for (let dstY = 0; dstY < height; ++dstY) {
-        const srcY = (dstY / scale) | 0;
-        for (let dstX = 0; dstX < width; dstX++) {
-            const srcX = (dstX / scale) | 0;
-            // ここを SHEET_WIDTH に修正
-            dst[dstY * width + dstX] = src[srcY * SHEET_WIDTH + srcX];
-        }
-    }
-    return dst;
-}
 
 export async function loadSheets(): Promise<void> {
     for (const sheet of Object.values(SHEET_TYPE)) {

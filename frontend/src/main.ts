@@ -17,6 +17,7 @@ import { SCREEN_PIXEL_HEIGHT, SCREEN_PIXEL_WIDTH } from './sys/device.ts';
 import { ID as DEBUG_ID } from './scene/debug.ts';
 import { loadUserData } from './sys/userdata.ts';
 import { getSpritePaletteColor, getTilePaletteColor } from './graphics/palette.ts';
+import { renderMsg, updateMsg } from './sys/msg.ts';
 
 // ---- 画面設定 (DMG: 160x144 / 4階調) -------------------------------
 
@@ -111,6 +112,7 @@ function ticks(now: number): void {
     tickCount++;
 
     updateMsgBox();
+    updateMsg();
     updateUI();
 
     // if (tickCount % 2 === 0) {
@@ -127,6 +129,7 @@ function render(): void {
 
     // screen.drawSpriteTile(okido, 6, 4);
     renderMsgBox(screen);
+    renderMsg(screen);
     renderUI(screen);
     renderScene(screen);
 

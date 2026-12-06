@@ -1,6 +1,7 @@
 import af, { type BattleParams } from "../../graphics/animation_process";
 import type { ProcessFactory } from "../../graphics/animator";
 import { PALETTE_DARK, PALETTE_DEFAULT } from "../../graphics/palette";
+import { getUserName } from "../../sys/userdata";
 
 const animations = {
     "はかいこうせん": [
@@ -50,7 +51,30 @@ const animations = {
         af.palette(PALETTE_DEFAULT),
     ],
 
+
 } satisfies Record<string, ProcessFactory<BattleParams>[]>;
+
+export const dynamicAnimations = {
+    "switchOut": (params) => params.isEnemy ? [
+        af.switchOut,
+        af.messageReset,
+        af.loadMonster(params.enemy, 2),
+        af.message(params.enemyName + "は", params.enemy.currentPoke.name + "を くりだした!"),
+        af.wait(30),
+        af.spawn,
+        af.wait(50),
+    ] : [
+        af.switchOut,
+        af.messageReset,
+        af.loadMonster(params.own, 1),
+        af.message("ゆけ! " + params.own.currentPoke.name + "!"),
+        af.wait(30),
+        af.spawn,
+        
+        af.wait(50),
+    ],
+
+} satisfies Record<string, (params: BattleParams) => ProcessFactory<BattleParams>[]>;
 
 export type AnimationType = keyof typeof animations;
 
