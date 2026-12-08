@@ -1,0 +1,48 @@
+[
+  {
+    "id": 25,
+    "name": "ピカチュウ",
+    "types": ["electric"],
+    "hp": 35,
+    "attack": 55,
+    "defense": 40,
+    "sp_attack": 50,
+    "sp_defense": 50,
+    "speed": 90
+  },
+  {
+    "id": 94,
+    "name": "ゲンガー",
+    "types": ["ghost", "poison"],
+    "hp": 60,
+    "attack": 65,
+    "defense": 60,
+    "sp_attack": 130,
+    "sp_defense": 75,
+    "speed": 110
+  },
+  {
+    "name": "ファイヤー",
+    "types": [
+      "fire"
+    ],
+    "hp": 90,
+    "attack": 105,
+    "defense": 90,
+    "sp_attack": 125,
+    "sp_defense": 85,
+    "speed": 90
+  },
+  {
+    "name": "ギャラドス",
+    "types": [
+      "water"
+    ],
+    "hp": 95,
+    "attack": 125,
+    "defense": 79,
+    "sp_attack": 60,
+    "sp_defense": 100,
+    "speed": 81
+  }
+]

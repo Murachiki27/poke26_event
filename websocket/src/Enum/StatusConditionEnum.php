@@ -11,4 +11,9 @@ enum StatusConditionEnum: string
     case SLEEP = "sleep";
     case BURN = "burn";
     case FREESE = "freeze";
+
+    public function isNone(): bool
+    {
+        return $this === self::NONE;
+    }
 }

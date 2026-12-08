@@ -1,0 +1,82 @@
+[
+  {
+    "id": 1,
+    "name": "でんきショック",
+    "type": "electric",
+    "accuracy": 100,
+    "pp": 30,
+    "priority": 0,
+    "actions": [
+      { "type": "damage", "power": 90, "special": true }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "でんこうせっか",
+    "type": "normal",
+    "accuracy": 100,
+    "pp": 30,
+    "priority": 1,
+    "move_type": "physical",
+    "power": 40,
+    "actions": [
+      { "type": "damage", "power": 40, "special": false },
+      { "type": "status", "status": "paralysis", "chance": 10 }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "ナイトヘッド",
+    "type": "ghost",
+    "accuracy": 100,
+    "pp": 15,
+    "priority": 0,
+    "actions": [
+      { "type": "damage", "function": "user_level" }
+    ]
+  },
+  {
+    "id": 4,
+    "name": "シャドーボール",
+    "type": "ghost",
+    "accuracy": 100,
+    "pp": 15,
+    "priority": 0,
+    "actions": [ { "type": "damage", "power": 80, "special": true } ]
+  },
+  {
+    "id": 5,
+    "name": "たいあたり",
+    "type": "normal",
+    "accuracy": 100,
+    "pp": 15,
+    "priority": 0,
+    "actions": [ { "type": "damage", "power": 40, "special": false } ]
+  },
+  {
+    "id": 6,
+    "name": "みずでっぽう",
+    "type": "water",
+    "accuracy": 100,
+    "pp": 15,
+    "priority": 0,
+    "actions": [ { "type": "damage", "power": 40, "special": true } ]
+  },
+  {
+    "id": 7,
+    "name": "さいみんじゅつ",
+    "type": "normal",
+    "accuracy": 60,
+    "pp": 20,
+    "priority": 0,
+    "actions": [ { "type": "status", "status": "sleep", "chance": 100 } ]
+  },
+  {
+    "name": "ゆめくい",
+    "type": "psychic",
+    "accuracy": 100,
+    "pp": 15,
+    "priority": 0,
+    "actions": [ { "type": "damage_when_sleep", "power": 100, "special": true, "heal_per": 0.5 } ]
+  }
+]

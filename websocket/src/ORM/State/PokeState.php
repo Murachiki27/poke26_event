@@ -5,16 +5,19 @@ namespace Poke26\App\ORM\State;
 
 use Poke26\App\Enum\PokeTypeEnum;
 use Poke26\App\Enum\StatusConditionEnum;
+use Poke26\App\ORM\Entity\Poke;
 
 class PokeState
 {
     public readonly Poke $poke;
     public readonly string $name;
     public readonly int $level;
-    private array $moves;
+    private array $move_states;
 
     private int $max_hp;
     private int $hp;
+
+    private int $stay_count;
 
     private StatusConditionEnum $status;
     private bool $active;
@@ -24,21 +27,27 @@ class PokeState
         $this->poke = $poke;
         $this->name = $name;
         $this->level = $level;
-        $this->moves = $moves;
+        $this->move_states = array_map(fn($move) => new MoveState($move), $moves);
         $this->max_hp = $this->stat($poke->hp, true);
         $this->hp = $this->max_hp;
+        $this->stay_count = 0;
         $this->status = StatusConditionEnum::NONE;
         $this->active = true;
     }
 
-    public function move(int $index): Move
+    public function move(int $index): MoveState
     {
-        return $this->moves[$index];
+        return $this->move_states[$index];
     }
 
     public function hp(): int
     {
         return $this->hp;
+    }
+
+    public function maxHp(): int
+    {
+        return $this->max_hp;
     }
 
     public function speed(): int
@@ -81,6 +90,31 @@ class PokeState
         if ($this->hp === 0) {
             $this->active = false;
         }
+    }
+
+    public function applyStatus(StatusConditionEnum $status): void
+    {
+        $this->status = $status;
+        if ($status === StatusConditionEnum::SLEEP) {
+            $this->stay_count = random_int(1, 3);
+        }
+    }
+
+    public function isStaying(): bool
+    {
+        return $this->stay_count > 0;
+    }
+
+    public function decStayCount(): void
+    {
+        if ($this->stay_count > 0) {
+            $this->stay_count--;
+        }
+    }
+
+    public function status(): StatusConditionEnum
+    {
+        return $this->status;
     }
 
     public function isActive(): bool
