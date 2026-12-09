@@ -5,6 +5,7 @@ namespace Poke26\App\ORM\UseCase;
 
 use Poke26\App\Exception\CacheNotFoundException;
 use Poke26\App\Exception\RoomNotFoundException;
+use Poke26\App\ORM\Cache\BattleCache;
 use Poke26\App\ORM\Cache\ConnectionCache;
 use Poke26\App\ORM\Cache\RoomCache;
 use Poke26\App\ORM\Repository\RoomRepository;
@@ -152,7 +153,7 @@ final class RoomUseCase
      * @throws CacheNotFoundException
      * @return RoomLeaveResult[]
      */
-    public function leave(TcpConnection $connection, string $session_id): array
+    public function leave(TcpConnection $connection, string $session_id, BattleCache $bc): array
     {
         $conn_state = $this->conn_cache->fetch($connection->id);
         if ($conn_state === null) {
@@ -174,6 +175,7 @@ final class RoomUseCase
         $room_state->deleteUser($conn_state->user_id);// ルームからユーザーを消す
         if (!$room_state->hasUser1()) {// ルームオーナーがいないなら
             $this->room_cache->delete($room_code);// ルーム消す
+            $bc->delete($room_code);// バトルも消す
         }
         $results = [];
         foreach ($connection_ids as $connection_id) {

@@ -6,15 +6,19 @@ namespace Poke26\App\Handler;
 use Poke26\App\Exception\CacheNotFoundException;
 use Poke26\App\Lib\Db\Db;
 use Poke26\App\Lib\MemoryCache;
+use Poke26\App\ORM\Cache\BattleCache;
 use Poke26\App\ORM\Cache\ConnectionCache;
 use Poke26\App\ORM\Cache\RoomCache;
 use Poke26\App\ORM\MemoryCache\ConnectionMemoryCache;
 use Poke26\App\ORM\MemoryCache\RoomMemoryCache;
 use Poke26\App\ORM\MemoryCache\UserStateMemoryCache;
+use Poke26\App\ORM\Repository\JsonRepository;
 use Poke26\App\ORM\Repository\RoomRepository;
 use Poke26\App\ORM\Repository\UserRepository;
 use Poke26\App\ORM\State\ConnectionState;
+use Poke26\App\ORM\State\PokeState;
 use Poke26\App\ORM\State\RoomState;
+use Poke26\App\ORM\State\UserBattleState;
 use Poke26\App\ORM\State\UserState;
 use Poke26\App\ORM\UseCase\ConnectionUseCase;
 use Poke26\App\ORM\UseCase\RoomUseCase;
@@ -99,13 +103,14 @@ final class CommandHandler
         $user_repo = new UserRepository($db);
         $conn_cache = new ConnectionCache($cache);
         $room_cache = new RoomCache($cache);
+        $battle_cache = new BattleCache($cache);
 
         $use_case = new RoomUseCase($user_repo, $conn_cache, $room_cache);
         $result = $use_case->ready($connection, $data['session_id'], $data['state']);
 
         if ($result !== null) {
             if ($result->start) {
-                $timer_id = Timer::add(1, function () use ($result) {
+                $timer_id = Timer::add(1, function () use ($result, $battle_cache) {
                     $room_state = $result->room_state;
                     $connections = $result->connections;
                     if (!$room_state->isReadyStart()) {
@@ -114,6 +119,28 @@ final class CommandHandler
                         }
                         $room_state->incrementReadyCount();
                     } else {
+                        $repo = new JsonRepository();
+                        $pokes = $repo->pokes();
+                        $moves = $repo->moves();
+
+                        $u1 = $room_state->getUser1();
+                        $u2 = $room_state->getUser2();
+
+                        $ubs1 = new UserBattleState($u1->name, [
+                            new PokeState($pokes[25], "A", 50, [
+                                $moves[1],
+                                $moves[2],
+                            ])
+                        ]);
+                        $ubs2 = new UserBattleState($u2->name, [
+                            new PokeState($pokes[94], "B", 50, [
+                                $moves[1],
+                                $moves[2],
+                            ])
+                        ]);
+
+                        $battle_cache->insert($room_state->code, $ubs1, $ubs2);
+
                         if ($room_state->getReadyTimerId() !== null) {
                             Timer::del($room_state->getReadyTimerId());
                             $room_state->clearReadyTimerId();
@@ -150,9 +177,10 @@ final class CommandHandler
         $user_repo = new UserRepository($db);
         $conn_cache = new ConnectionCache($cache);
         $room_cache = new RoomCache($cache);
+        $battle_cache = new BattleCache($cache);
 
         $use_case = new RoomUseCase($user_repo, $conn_cache, $room_cache);
-        $results = $use_case->leave($connection, $data['session_id']);
+        $results = $use_case->leave($connection, $data['session_id'], $battle_cache);
 
         foreach ($results as $result) {
             if ($result->leave) {

@@ -9,3 +9,5 @@ const DB_PASSWORD = 'pikachu2026';
 
 const WEBSOCKET_NAME = 'websocket://0.0.0.0:8080';
 
+const DATA_PATH = __DIR__ . '/data';
+

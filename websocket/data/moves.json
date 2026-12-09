@@ -72,11 +72,37 @@
     "actions": [ { "type": "status", "status": "sleep", "chance": 100 } ]
   },
   {
+    "id": 8,
     "name": "ゆめくい",
     "type": "psychic",
     "accuracy": 100,
     "pp": 15,
     "priority": 0,
-    "actions": [ { "type": "damage_when_sleep", "power": 100, "special": true, "heal_per": 0.5 } ]
+    "actions": [ { "type": "damage", "power": 100, "special": true, "when": { "status": "sleep" } } ]
+  },
+  {
+    "id": 9,
+    "name": "でんじは",
+    "type": "electric",
+    "accuracy": 90,
+    "pp": 20,
+    "priority": 0,
+    "actions": [ { "type": "status", "status": "paralysis", "chance": 100 } ]
+  },
+  {
+    "id": 10,
+    "name": "かえんほうしゃ",
+    "type": "fire",
+    "accuracy": 100,
+    "pp": 15,
+    "priority": 0,
+    "action": {
+      "type": "damage",
+      "power": 90, "special": true,
+      "with": {
+        "status": "burn",
+        "chanse": 10
+      }
+    }
   }
 ]

@@ -5,6 +5,7 @@ namespace Poke26\App\ORM\State;
 
 use Poke26\App\Enum\PokeTypeEnum;
 use Poke26\App\Enum\StatusConditionEnum;
+use Poke26\App\ORM\Entity\Move;
 use Poke26\App\ORM\Entity\Poke;
 
 class PokeState
@@ -12,16 +13,25 @@ class PokeState
     public readonly Poke $poke;
     public readonly string $name;
     public readonly int $level;
+    /**
+     * @var MoveState[]
+     */
     private array $move_states;
 
     private int $max_hp;
     private int $hp;
 
-    private int $stay_count;
+    private int $sleep_count;
 
     private StatusConditionEnum $status;
     private bool $active;
 
+    /**
+     * @param Poke $poke
+     * @param string $name
+     * @param int $level
+     * @param Move[] $moves
+     */
     public function __construct(Poke $poke, string $name, int $level, array $moves)
     {
         $this->poke = $poke;
@@ -30,7 +40,7 @@ class PokeState
         $this->move_states = array_map(fn($move) => new MoveState($move), $moves);
         $this->max_hp = $this->stat($poke->hp, true);
         $this->hp = $this->max_hp;
-        $this->stay_count = 0;
+        $this->sleep_count = 0;
         $this->status = StatusConditionEnum::NONE;
         $this->active = true;
     }
@@ -38,6 +48,21 @@ class PokeState
     public function move(int $index): MoveState
     {
         return $this->move_states[$index];
+    }
+
+    public function moveCount(): int
+    {
+        return count($this->move_states);
+    }
+
+    public function moveIndex(int $id): int
+    {
+        foreach ($this->move_states as $i => $move_state) {
+            if ($move_state->origin->id === $id) {
+                return $i;
+            }
+        }
+        return -1;
     }
 
     public function hp(): int
@@ -92,23 +117,31 @@ class PokeState
         }
     }
 
+    public function heal(int $value): void
+    {
+        $this->hp += $value;
+        if ($this->hp > $this->max_hp) {
+            $this->hp = $this->max_hp;
+        }
+    }
+
     public function applyStatus(StatusConditionEnum $status): void
     {
         $this->status = $status;
         if ($status === StatusConditionEnum::SLEEP) {
-            $this->stay_count = random_int(1, 3);
+            $this->sleep_count = random_int(1, 3);
         }
     }
 
-    public function isStaying(): bool
+    public function isSleeping(): bool
     {
-        return $this->stay_count > 0;
+        return $this->sleep_count > 0;
     }
 
-    public function decStayCount(): void
+    public function decSleepCount(): void
     {
-        if ($this->stay_count > 0) {
-            $this->stay_count--;
+        if ($this->sleep_count > 0) {
+            $this->sleep_count--;
         }
     }
 
