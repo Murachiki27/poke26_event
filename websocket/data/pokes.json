@@ -22,20 +22,7 @@
     "speed": 110
   },
   {
-    "id": 100,
-    "name": "ファイヤー",
-    "types": [
-      "fire"
-    ],
-    "hp": 90,
-    "attack": 105,
-    "defense": 90,
-    "sp_attack": 125,
-    "sp_defense": 85,
-    "speed": 90
-  },
-  {
-    "id": 101,
+    "id": 130,
     "name": "ギャラドス",
     "types": [
       "water"
@@ -46,5 +33,18 @@
     "sp_attack": 60,
     "sp_defense": 100,
     "speed": 81
+  },
+  {
+    "id": 146,
+    "name": "ファイヤー",
+    "types": [
+      "fire"
+    ],
+    "hp": 90,
+    "attack": 105,
+    "defense": 90,
+    "sp_attack": 125,
+    "sp_defense": 85,
+    "speed": 90
   }
 ]

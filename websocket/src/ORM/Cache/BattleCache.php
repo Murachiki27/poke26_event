@@ -4,18 +4,18 @@ declare(strict_types=1);
 namespace Poke26\App\ORM\Cache;
 
 use Poke26\App\ORM\State\UserBattleState;
-use Poke26\App\System\BattleManager;
+use Poke26\App\System\BattleProcessor;
 
 final class BattleCache extends BaseCache
 {
-    public function insert(string $room_code, UserBattleState $u1, UserBattleState $u2): BattleManager
+    public function insert(string $room_code, UserBattleState $u1, UserBattleState $u2): BattleProcessor
     {
-        $state = new BattleManager($u1, $u2);
+        $state = new BattleProcessor($u1, $u2);
         $this->cache->set(self::key($room_code), $state);
         return $state;
     }
 
-    public function fetch(string $room_code): ?BattleManager
+    public function fetch(string $room_code): ?BattleProcessor
     {
         $cache = $this->cache->get(self::key($room_code));
         if ($cache === null) {

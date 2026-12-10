@@ -6,9 +6,9 @@
     "accuracy": 100,
     "pp": 30,
     "priority": 0,
-    "actions": [
-      { "type": "damage", "power": 90, "special": true }
-    ]
+    "action": {
+      "type": "damage", "power": 90, "special": true
+    }
   },
   {
     "id": 2,
@@ -19,10 +19,9 @@
     "priority": 1,
     "move_type": "physical",
     "power": 40,
-    "actions": [
-      { "type": "damage", "power": 40, "special": false },
-      { "type": "status", "status": "paralysis", "chance": 10 }
-    ]
+    "action": {
+      "type": "damage", "power": 40, "special": false, "with": { "status": "paralysis", "chance": 10 }
+    }
   },
   {
     "id": 3,
@@ -31,9 +30,9 @@
     "accuracy": 100,
     "pp": 15,
     "priority": 0,
-    "actions": [
-      { "type": "damage", "function": "user_level" }
-    ]
+    "action": {
+      "type": "damage", "function": "user_level"
+    }
   },
   {
     "id": 4,
@@ -42,7 +41,9 @@
     "accuracy": 100,
     "pp": 15,
     "priority": 0,
-    "actions": [ { "type": "damage", "power": 80, "special": true } ]
+    "action": {
+      "type": "damage", "power": 80, "special": true
+    }
   },
   {
     "id": 5,
@@ -51,7 +52,9 @@
     "accuracy": 100,
     "pp": 15,
     "priority": 0,
-    "actions": [ { "type": "damage", "power": 40, "special": false } ]
+    "action": {
+      "type": "damage", "power": 40, "special": false
+    }
   },
   {
     "id": 6,
@@ -60,7 +63,9 @@
     "accuracy": 100,
     "pp": 15,
     "priority": 0,
-    "actions": [ { "type": "damage", "power": 40, "special": true } ]
+    "action": {
+      "type": "damage", "power": 40, "special": true
+    }
   },
   {
     "id": 7,
@@ -69,7 +74,9 @@
     "accuracy": 60,
     "pp": 20,
     "priority": 0,
-    "actions": [ { "type": "status", "status": "sleep", "chance": 100 } ]
+    "action": {
+      "type": "status", "status": "sleep"
+    }
   },
   {
     "id": 8,
@@ -78,7 +85,9 @@
     "accuracy": 100,
     "pp": 15,
     "priority": 0,
-    "actions": [ { "type": "damage", "power": 100, "special": true, "when": { "status": "sleep" } } ]
+    "action": {
+      "type": "damage", "power": 100, "special": true, "when": { "status": "sleep" }
+    }
   },
   {
     "id": 9,
@@ -87,7 +96,9 @@
     "accuracy": 90,
     "pp": 20,
     "priority": 0,
-    "actions": [ { "type": "status", "status": "paralysis", "chance": 100 } ]
+    "action": {
+      "type": "status", "status": "paralysis"
+    }
   },
   {
     "id": 10,
@@ -101,7 +112,7 @@
       "power": 90, "special": true,
       "with": {
         "status": "burn",
-        "chanse": 10
+        "chance": 10
       }
     }
   }

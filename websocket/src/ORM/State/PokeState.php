@@ -45,6 +45,19 @@ class PokeState
         $this->active = true;
     }
 
+    public function asArray(): array
+    {
+        return [
+            'id' => $this->poke->id,
+            'name' => $this->name,
+            'level' => $this->level,
+            'hp' => $this->hp,
+            'max_hp' => $this->max_hp,
+            'status' => $this->status->value,
+            'active' => $this->active,
+        ];
+    }
+
     public function move(int $index): MoveState
     {
         return $this->move_states[$index];

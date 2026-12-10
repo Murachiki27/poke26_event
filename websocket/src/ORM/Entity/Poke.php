@@ -8,6 +8,7 @@ use Poke26\App\Enum\PokeTypeEnum;
 class Poke
 {
     public function __construct(
+        readonly int $id,
         readonly string $name,
         /** @var PokeTypeEnum[] */
         readonly array $types,
@@ -23,6 +24,7 @@ class Poke
     public static function fromArray(array $data): self
     {
         return new self(
+            $data['id'],
             $data['name'],
             array_map(fn($type) => PokeTypeEnum::from($type), $data['types']),
             $data['hp'],

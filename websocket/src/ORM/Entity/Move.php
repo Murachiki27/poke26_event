@@ -28,7 +28,7 @@ class Move
             $data['accuracy'],
             $data['pp'],
             $data['priority'],
-            MoveAction::fromArray($$data['actions'])
+            MoveAction::fromArray($data['action'])
         );
     }
 }

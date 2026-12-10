@@ -135,6 +135,62 @@
         </div>
       </section>
 
+            <section>
+        <h2>4. WebSocket(バトル)</h2>
+
+          <div id="status-enemy" class="row">
+            teki
+            <p>
+              名前: <span id="name"></span>
+            </p>
+            <p>
+              レベル: <span id="level"></span>
+            </p>
+            <p>
+              体力: <span id="hp"></span> / <span id="max_hp"></span>
+            </p>
+          </div>
+          
+          <div id="status-own" class="row">
+            自分
+            <p>
+              名前: <span id="name"></span>
+            </p>
+            <p>
+              レベル: <span id="level"></span>
+            </p>
+            <p>
+              体力: <span id="hp"></span> / <span id="max_hp"></span>
+            </p>
+          </div>
+
+        <div class="row">
+          <button id="ws-battle-start">
+            バトル開始
+          </button>
+        </div>
+        <div class="row">
+          <select id="ws-battle-action-type">
+            <option>move</option>
+            <option>switch</option>
+          </select>
+          <input
+            id="ws-battle-action-index"
+            type="number"
+            value="0"
+            placeholder="index"
+          />
+          <button id="ws-battle-action">
+            アクション
+          </button>
+        </div>
+        <div class="row">
+          <button id="ws-battle-done">
+            完了
+          </button>
+        </div>
+      </section>
+
       <!-- Log -->
       <section>
         <h2>Log</h2>

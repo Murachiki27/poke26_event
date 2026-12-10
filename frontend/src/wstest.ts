@@ -80,6 +80,9 @@ const debugButton = document.querySelector<HTMLButtonElement>(
   "#debug-room"
 )!;
 
+const wsBattleActionType = document.querySelector<HTMLSelectElement>("#ws-battle-action-type")!;
+const wsBattleActionIndex = document.querySelector<HTMLInputElement>("#ws-battle-action-index")!;
+
 type El = {
   elId: string;
   handler: () => void;
@@ -90,6 +93,11 @@ interface Buttons {
 const buttons: Buttons = {
   wsReady: { elId: "ws-ready", handler: sendReady },
   wsReadyCancel: { elId: "ws-ready-cancel", handler: sendReadyCancel },
+
+  wsBattleStart: { elId: "ws-battle-start", handler: battleStart },
+  wsBattleAction: { elId: "ws-battle-action", handler: battleAction },
+  wsBattleDone: { elId: "ws-battle-done", handler: battleDone },
+
 };
 
 const statusElement = document.querySelector<HTMLDivElement>(
@@ -450,6 +458,7 @@ function connectWebSocket() {
     let data: unknown = event.data;
 
     try {
+      onMessage(event.data);
       data = JSON.parse(event.data);
     } catch {
       // JSONではない場合はそのまま表示
@@ -600,6 +609,128 @@ function debugRoom() {
 
   sendWebSocket({
     type: "debug",
+  });
+}
+
+
+function battleStart() {
+  sendWebSocket({
+    type: "battle:start"
+  });
+}
+
+function battleAction() {
+  const type = wsBattleActionType.value;
+  const index = Number.parseInt(wsBattleActionIndex.value);
+
+  sendWebSocket({
+    type: "battle:action",
+    action: type,
+    index,
+  });
+}
+
+function battleDone() {
+  sendWebSocket({
+    type: "battle:done"
+  });
+}
+
+class Status {
+    private el: HTMLElement;
+    private _name: string = "";
+    private _level: number = 0;
+    private _hp: number = 0;
+    private _maxHp: number = 0;
+
+    constructor(el: HTMLElement) {
+      this.el = el;
+    }
+
+    set name(value: string) {
+        this._name = value;
+      this.el.querySelector("#name")!.textContent = value;
+    }
+
+    get name() {
+        return this._name;
+    }
+
+    set level(value: number) {
+        this._level = value;
+        this.el.querySelector("#level")!.textContent = "" + value;
+    }
+
+    get level() {
+        return this._level;
+    }
+
+    set hp(value: number) {
+        this._hp = value;
+        this.el.querySelector("#hp")!.textContent = "" + value;
+    }
+
+    get hp() {
+        return this._hp;
+    }
+
+    set maxHp(value: number) {
+        this._maxHp = value;
+        this.el.querySelector("#max-hp")!.textContent = "" + value;
+    }
+
+    get maxHp() {
+        return this._maxHp;
+    }
+}
+
+
+const enemy = new Status(document.querySelector<HTMLLIElement>("#status-enemy")!);
+const own = new Status(document.querySelector<HTMLLIElement>("#status-own")!);
+
+
+type Poke = {
+  ctrl_id: number;
+  name: string;
+  poke: {
+    id: number;
+    name: string;
+    level: number;
+    hp: number;
+    max_hp: number;
+    status: string;
+    active: boolean;
+  }
+};
+type InitType = {
+  type: "init";
+  users: Poke[]
+};
+type ReadyType = {
+  type: "ready";
+}
+
+type Resp = InitType | ReadyType;
+
+function onMessage(data: any) {
+  const list = JSON.parse(data) as Resp[];
+
+  list.forEach(res => {
+    if (res.type === "init") {
+      res.users.forEach(p => {
+        if (p.ctrl_id === 1) {
+          own.name = p.poke.name;
+          own.level = p.poke.level;
+          own.hp = p.poke.hp;
+          own.maxHp = p.poke.max_hp;
+        } else {
+          enemy.name = p.poke.name;
+          enemy.level = p.poke.level;
+          enemy.hp = p.poke.hp;
+          enemy.maxHp = p.poke.max_hp;
+        }
+      });
+    }
   });
 }
 

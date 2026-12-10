@@ -5,7 +5,7 @@ namespace Poke26\App\ORM\State;
 
 class UserBattleState
 {
-    private string $name;
+    readonly string $name;
     private array $states;
     private int $index;
 
@@ -40,6 +40,16 @@ class UserBattleState
     public function poke(): PokeState
     {
         return $this->states[$this->index];
+    }
+
+    public function pokes(int $index): PokeState
+    {
+        return $this->states[$index];
+    }
+
+    public function pokeCount(): int
+    {
+        return count($this->states);
     }
 
     public function isLose(): bool

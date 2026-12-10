@@ -28,11 +28,17 @@ final readonly class JsonRepository
         return $ret;
     }
 
+    /**
+     * @return Poke[]
+     */
     public function pokes(): array
     {
         return $this->pokes;
     }
 
+    /**
+     * @return Move[]
+     */
     public function moves(): array
     {
         return $this->moves;

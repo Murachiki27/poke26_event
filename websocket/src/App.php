@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Poke26\App;
 
 use Poke26\App\Exception\AppException;
+use Poke26\App\Handler\BattleHandler;
 use Poke26\App\Handler\CommandHandler;
 use Poke26\App\Handler\ConnectHandler;
 use Poke26\App\Handler\MessageHandler;
@@ -113,9 +114,20 @@ class App
 
         try {
             $db = DbFactory::create();
-
             $this->lastActiveTimes[$connection->id] = time();
-            CommandHandler::on($connection, $this->cache, $db, $message);
+
+            $type = $message["type"] ?? "";
+            if (str_contains($type, ":")) {
+                $location = explode(":", $type, 2);
+
+                switch ($location[0]) {
+                    case "battle":
+                        BattleHandler::on($connection, $this->cache, $db, $location[1], $message);
+                        break;
+                }
+            } else {
+                CommandHandler::on($connection, $this->cache, $db, $message);
+            }
             // MessageHandler::on($connection, $this->db, $csm, $rsm, $user_id, $message);
         } catch (Throwable $t) {
             echo 'id: ' . $connection->id . ', type:' . $message['type'] . PHP_EOL;
