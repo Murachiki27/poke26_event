@@ -18,6 +18,7 @@ import { ID as DEBUG_ID } from './scene/debug.ts';
 import { loadUserData } from './sys/userdata.ts';
 import { getSpritePaletteColor, getTilePaletteColor } from './graphics/palette.ts';
 import { renderMsg, updateMsg } from './sys/msg.ts';
+import { loadPokeSpriteUv } from './data/poke_sprite.ts';
 
 // ---- 画面設定 (DMG: 160x144 / 4階調) -------------------------------
 
@@ -100,6 +101,7 @@ pushMsg();
 
 await loadSheets();
 await loadUserData();
+await loadPokeSpriteUv();
 
 initScenes(screen);
 

@@ -1,6 +1,8 @@
 import type { Screen } from "../graphics/screen";
 import { drawTextUI } from "../graphics/ui";
 
+export type MsgActionType = "prompt" | "done";
+
 const MAX_VISIBLE_LINE_COUNT = 2;
 const SCROLL_SPEED = 10;
 const TEXT_SPEED_FAST = 1;

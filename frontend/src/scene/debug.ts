@@ -4,6 +4,7 @@ import { ID as OPENING_ID } from './opening.ts';
 import { ID as MULTIROOM_ID } from './multiroom.ts';
 import { ID as BATTLE_ID } from './battle.ts';
 import { ID as INPUT_ID } from './input.ts';
+import { ID as BGMTEST_ID } from './bgmtst.ts';
 
 export const ID = "debug";
 
@@ -27,9 +28,11 @@ function sceneSelect(index: number): void {
         case 3:
             setScene(INPUT_ID);
             break;
+        case 4:
+            setScene(BGMTEST_ID);
     }
 }
 
 registerScene(ID, (screen) => createEventScene([
-    selector({ items: ["オープニングテスト", "たいせんルーム", "バトルテスト", "にゅうりょく"], tx: x, ty: y, tileWidth: w, tileHeight: h }, sceneSelect),
+    selector({ items: ["オープニングテスト", "たいせんルーム", "バトルテスト", "にゅうりょく", "おんがくテスト"], tx: x, ty: y, tileWidth: w, tileHeight: h }, sceneSelect),
 ]));

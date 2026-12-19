@@ -157,6 +157,15 @@ export class Screen {
         this.frameBuffer.blit(img, x, y, w, h, u, v, scale, SHEET_WIDTH, flip);
     }
 
+    public blitTileBufSpriteCoords(
+        buf: SpriteBuffer, x: number, y: number,
+        tu: number = 0, tv: number = 0, tw: number = buf.tileWidth, th: number = buf.tileHeight
+    ): void {
+        const w = tw * TILE_PIXEL, h = th * TILE_PIXEL;
+        const u = tu * TILE_PIXEL, v = tv * TILE_PIXEL;
+        this.frameBuffer.blit(buf.buf, x, y, w, h, u, v, 1, buf.tileWidth * TILE_PIXEL);
+    }
+
     public blitTileBuf(
         buf: SpriteBuffer, tx: number, ty: number,
         tu: number = 0, tv: number = 0, tw: number = buf.tileWidth, th: number = buf.tileHeight
