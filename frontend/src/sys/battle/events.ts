@@ -67,6 +67,7 @@ export type PostActionEventType = PARDamage;
 
 type InitUser = {
     ctrl_id: number;
+    sprite: string;
     name: string;
     poke: PokeDataResponse;
     flags: PokeFlag[];

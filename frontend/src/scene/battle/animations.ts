@@ -12,27 +12,55 @@ import { getSpriteSheet } from "../../data/sheet";
 import { getPokeSpriteBackUV, getPokeSpriteFrontUV } from "../../data/poke_sprite";
 import type { BattleParams } from "../../graphics/battle/battle";
 import type { PokeFlag } from "../../sys/battle/entity";
+import { tileToPixel } from "../../graphics/screen";
 
 const sheetOp = getSpriteSheet('OP');
+const sheetCharaGraphics = getSpriteSheet('charaGraphics');
 const sheetBattleFront = getSpriteSheet('battleFront');
 const sheetBattleBack = getSpriteSheet('battleBack');
 
 
-function makeStartProcesses(params: BattleParams, name1: string, flags1: PokeFlag[], ownPoke: PokeDataResponse, name2: string, flags2: PokeFlag[], enemyPoke: PokeDataResponse): ProcessType[] {
+function makeStartProcesses(
+    params: BattleParams, name1: string, spriteType1: string, flags1: PokeFlag[], ownPoke: PokeDataResponse, name2: string, spriteType2: string, flags2: PokeFlag[], enemyPoke: PokeDataResponse
+): ProcessType[] {
+
+    const sprMap = (type: string, isBack: boolean): { u: number, v: number, w: number, h: number } => {
+        let id = 0;
+        switch (type) {
+            case "boy":
+                id = 0;
+                break;
+            case "girl":
+                id = 1;
+                break;
+            case "ork":
+                id = 2;
+                break;
+        }
+        return isBack ? {
+            u: tileToPixel(id * 4), v: tileToPixel(0), w: tileToPixel(4), h: tileToPixel(4)
+        } : {
+            u: tileToPixel(id * 7), v: tileToPixel(4), w: tileToPixel(7), h: tileToPixel(7)
+        };
+    };
     return [
         {
             type: 'time',
             duration: 72,
             start: () => {
-                const spr1 = scaledSprite()
-                params.player.sprite.setSprite();
+                const uv1 = sprMap(spriteType1, true);
+                const uv2 = sprMap(spriteType2, false);
+                const spr1 = scaledSprite(sheetCharaGraphics.value, uv1.u, uv1.v, uv1.w, uv1.h, 2);
+                const spr2 = sprite(sheetCharaGraphics.value, uv2.u, uv2.v, uv2.w, uv2.h);
+                params.player.sprite.setSprite(spr1);
                 params.player.status.name = name1;
                 params.player.status.flags = flags1;
                 params.player.status.spriteId = "0";
                 params.player.status.name = name2;
+                params.trainer.sprite.setSprite(spr2);
                 params.trainer.status.flags = flags2;
                 params.trainer.status.spriteId = "0";
-                params.trainer.sprite.coordMode = 'sprite';
+                params.player.sprite.coordMode = 'sprite';
                 params.trainer.sprite.coordMode = 'sprite';
                 params.player.sprite.x = 152;
                 params.player.sprite.y = 40;
@@ -58,7 +86,11 @@ function makeStartProcesses(params: BattleParams, name1: string, flags1: PokeFla
             params.player.showStatus = true;
             params.trainer.showStatus = true;
         }),
-        af.message("prompt", params.trainer.status.name + "が", "しょうぶを しかけてきた!"),
+        {
+            type: "msg:visible",
+            visible: true,
+        },
+        af.message("prompt", name2 + "が", "しょうぶを しかけてきた!"),
         af.once(() => {
             params.player.showStatus = false;
             params.trainer.showStatus = false;
@@ -106,6 +138,9 @@ function makeSummonOwn(params: BattleParams, poke: PokeDataResponse): ProcessTyp
                 max_hp: poke.max_hp,
                 status: poke.status
             };
+            params.ownPoke.sprite.visible = false;
+            params.ownPoke.sprite.x = 1;
+            params.ownPoke.sprite.y = 5;
             params.ownPoke.sprite.setSprite(spr);
             params.ownPoke.showStatus = true;
         }),
@@ -128,6 +163,9 @@ function makeSummonEnemy(params: BattleParams, poke: PokeDataResponse): ProcessT
                 max_hp: poke.max_hp,
                 status: poke.status
             };
+            params.enemyPoke.sprite.visible = false;
+            params.enemyPoke.sprite.x = 12;
+            params.enemyPoke.sprite.y = 0;
             params.enemyPoke.sprite.setSprite(spr);
             params.enemyPoke.showStatus = true;
         }),

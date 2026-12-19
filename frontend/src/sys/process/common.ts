@@ -1,5 +1,5 @@
 import type { Screen } from "../../graphics/screen";
-import { isMsgEnded, setMsgLines, type MsgActionType } from "../msg";
+import { isMsgEnded, setMsgLines, setMsgVisible, type MsgActionType } from "../msg";
 import { Processor, type Process } from "./base";
 
 export type ProcessBaseType = {
@@ -31,7 +31,12 @@ export type MessageProcessType = ProcessBaseType & {
     // msg?: Msg;
 };
 
-export type ProcessType = OnceProcessType | TimedProcessType | HowlProcessType | MessageProcessType;
+export type MessageVisibleProcessType = ProcessBaseType & {
+    type: 'msg:visible';
+    visible: boolean;
+}
+
+export type ProcessType = OnceProcessType | TimedProcessType | HowlProcessType | MessageProcessType | MessageVisibleProcessType;
 
 export function createProcessor(processes: ProcessType[]): Processor {
     let index = 0;
@@ -53,6 +58,8 @@ export function create(type: ProcessType): Process | null {
             return new HowlProcess(type);
         case 'message':
             return new MessageProcess(type);
+        case 'msg:visible':
+            return new MessageVisibleProcess(type);
         default:
             return null;
     }
@@ -140,5 +147,17 @@ class MessageProcess extends ProcessBase<MessageProcessType> {
         return isMsgEnded();
     }
 }
+class MessageVisibleProcess extends ProcessBase<MessageVisibleProcessType> {
+    constructor(type: MessageVisibleProcessType) {
+        super(type);
+    }
 
+    onStart(): void {
+        setMsgVisible(this.type.visible);
+    }
+
+    isComplete(): boolean {
+        return true;
+    }
+}
 

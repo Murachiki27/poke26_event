@@ -18,6 +18,8 @@ import animations from "./battle/animations";
 import { getMoveAnimation } from "./battle/animation/move_animations";
 import type { Processor } from "../sys/process/base";
 import { BattleController } from "../sys/battle/battlesys";
+import { BattleControllerSingle } from "../sys/battle/battleclient";
+import { nextMsgOrSpeedFast, setMsgPos } from "../sys/msg";
 
 
 const sheet = getSpriteSheet('effect');
@@ -72,7 +74,7 @@ class BattleScene extends Scene {
             enemyPoke: new SpriteWithStatus({ name: '', level: 1, hp: 1, max_hp: 1, status: '' })
         };
 
-        this.system = new BattleController((results) => this.handleResults(results));
+        this.system = new BattleControllerSingle((results) => this.handleResults(results));
         this.ctrlId = this.system.getControllerId();
 
 
@@ -92,6 +94,7 @@ class BattleScene extends Scene {
 
     public onStart(): void {
         // setAnimation("はかいこうせん", 3, 15);
+        setMsgPos(1, 16);
         this.system.start();
     }
 
@@ -125,10 +128,10 @@ class BattleScene extends Scene {
 
         }
 
-        this.params.ownPoke.sprite.render(screen);
         this.params.enemyPoke.sprite.render(screen);
-        this.params.player.sprite.render(screen);
+        this.params.ownPoke.sprite.render(screen);
         this.params.trainer.sprite.render(screen);
+        this.params.player.sprite.render(screen);
         // this.stateParams.own.render(screen);
         // this.stateParams.enemy.render(screen);
 
@@ -195,10 +198,12 @@ class BattleScene extends Scene {
         // }
         // updateAnimation();
         // this.animator.update(this.stateParams);
+        nextMsgOrSpeedFast();
     }
 
     private key(ev: KeyboardEvent): void {
         if (ev.key === "r") {
+            // this.system.start();
         }
         // if (ev.key === 'r') {
         //     // resetAnimation();
@@ -213,6 +218,7 @@ class BattleScene extends Scene {
     }
 
     private handleResults(results: Result[]): void {
+        console.log(results);
         let processes: ProcessType[] = [];
 
         for (const result of results) {
@@ -220,7 +226,7 @@ class BattleScene extends Scene {
                 .is('init', (item) => {
                     const p = this.getOwn(item.users);
                     const e = this.getEnemy(item.users);
-                    return animations.makeStartProcesses(this.params, p.name, p.flags, p.poke, e.name, e.flags, e.poke);
+                    return animations.makeStartProcesses(this.params, p.name, p.sprite, p.flags, p.poke, e.name, e.sprite, e.flags, e.poke);
                 })
                 .is('change', (item) =>
                     item.users.sort((a, b) => {
@@ -273,7 +279,11 @@ class BattleScene extends Scene {
                 .is('switch', (item) => {
                     return [] as ProcessType[];
                 })
+                .is('ready', (item) => {
+                    return [] as ProcessType[];
+                })
                 .else();
+            processes.push(...ps);
         }
         this.processor = createProcessor(processes);
         this.processor.onComplete(() => {

@@ -1,7 +1,7 @@
 import type { PokeBattleData } from "./entity";
 import type { BattleCommand, RequestCommand, Result } from "./events";
 
-export class BattleController {
+export abstract class BattleController {
     readonly callback: (results: Result[]) => void;
     constructor(callback: (results: Result[]) => void) {
         this.callback = callback;
@@ -12,7 +12,7 @@ export class BattleController {
     }
 
     getControllerId(): number {
-        return 0;
+        return 2;
     }
 
     start(): void {

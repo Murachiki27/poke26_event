@@ -21,12 +21,16 @@ export const SHEET_TYPE = {
         index: 2,
         path: 'assets/sheet/effect.sgb',
     },
-    battleFront: {
+    charaGraphics: {
         index: 3,
+        path: 'assets/sheet/chara_g.sgb',
+    },
+    battleFront: {
+        index: 4,
         path: 'assets/sheet/btlfront.sgb',
     },
     battleBack: {
-        index: 4,
+        index: 5,
         path: 'assets/sheet/btlback.sgb',
     },
 } as const;

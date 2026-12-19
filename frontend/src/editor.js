@@ -73,9 +73,19 @@ function drawGrid() {
 
 function setZoom(z) {
   zoom = z;
+  $("zoom").value = z;
   canvas.style.width = canvas.style.height = W * zoom + "px";
   drawGrid();
   updateBox();
+}
+// 画面座標 (cx, cy) の下にあるピクセルを動かさずに拡大率を変える
+function zoomAt(z, cx, cy) {
+  const r = canvas.getBoundingClientRect();
+  const ix = (cx - r.left) / zoom, iy = (cy - r.top) / zoom;
+  setZoom(z);
+  const r2 = canvas.getBoundingClientRect(), st = $("stage");
+  st.scrollLeft += r2.left + ix * zoom - cx;
+  st.scrollTop += r2.top + iy * zoom - cy;
 }
 
 // ---- 履歴 -----------------------------------------------------------
@@ -221,6 +231,95 @@ const end = () => {
 canvas.addEventListener("pointerup", end);
 canvas.addEventListener("pointercancel", end);
 
+// ---- クリップボード (コピー / 切り取り / 貼り付け) ----------------------
+// text/plain に "SGBCLIP1:<w>x<h>:<base64>" を入れる。中身は .sgb と同じ2bit詰め(先頭ピクセルが上位ビット)。
+// テキストなので、別タブ・別ウィンドウにもそのまま渡せる。
+// 貼り付けは「持ち上げ中(flt)」の状態で始める。元の絵は確定(Enter/範囲外クリック)まで書き換えない。
+const CLIP_TAG = "SGBCLIP1";
+
+function encodeClip(pix, w, h) {
+  const bytes = new Uint8Array(Math.ceil(pix.length / 4));
+  for (let i = 0; i < pix.length; i++) bytes[i >> 2] |= pix[i] << (6 - (i & 3) * 2);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return `${CLIP_TAG}:${w}x${h}:${btoa(bin)}`;
+}
+function decodeClip(text) {
+  const m = /^SGBCLIP1:(\d+)x(\d+):([A-Za-z0-9+/=]*)$/.exec(text.trim());
+  if (!m) return null;
+  const w = +m[1], h = +m[2];
+  if (w < 1 || h < 1 || w > W || h > H) return null;
+  let bin;
+  try { bin = atob(m[3]); } catch { return null; }
+  const n = w * h;
+  if (bin.length !== Math.ceil(n / 4)) return null;
+  const pix = new Uint8Array(n);
+  for (let i = 0; i < n; i++) pix[i] = (bin.charCodeAt(i >> 2) >> (6 - (i & 3) * 2)) & 3;
+  return { w, h, pix };
+}
+
+function selectionPixels() {
+  if (flt) return flt.slice(); // 持ち上げ中ならその内容
+  const out = new Uint8Array(sel.w * sel.h);
+  for (let y = 0; y < sel.h; y++) for (let x = 0; x < sel.w; x++) {
+    out[y * sel.w + x] = px[(sel.y + y) * W + sel.x + x];
+  }
+  return out;
+}
+const isFormField = t => t instanceof Element && t.matches("select, input");
+
+function onCopy(e, cut) {
+  if (!sel || isFormField(e.target)) return;
+  e.clipboardData.setData("text/plain", encodeClip(selectionPixels(), sel.w, sel.h));
+  e.preventDefault();
+  const msg = `${cut ? "切り取り" : "コピー"}しました ${sel.w}×${sel.h}`;
+  if (cut) deleteSel();
+  say(msg);
+}
+document.addEventListener("copy", e => onCopy(e, false));
+document.addEventListener("cut", e => onCopy(e, true));
+
+// 貼り付け位置: 今見えている範囲の左上(はみ出す場合は画面内に収める)
+function pasteOrigin(w, h) {
+  const r = canvas.getBoundingClientRect(), s = $("stage").getBoundingClientRect();
+  const vx = Math.ceil((Math.max(s.left, r.left) - r.left) / zoom);
+  const vy = Math.ceil((Math.max(s.top, r.top) - r.top) / zoom);
+  return [cl(vx, W - w + 1), cl(vy, H - h + 1)];
+}
+
+document.addEventListener("paste", e => {
+  if (isFormField(e.target)) return;
+  const clip = decodeClip(e.clipboardData.getData("text/plain"));
+  e.preventDefault();
+  if (!clip) { say("貼り付けできるデータがありません (このエディタでコピーした範囲のみ)", true); return; }
+  deselect();           // 直前の移動中の範囲があれば確定
+  setTool("select");
+  snapshot();           // 貼り付け全体が履歴1件(確定前でも元に戻せる)
+  const [x, y] = pasteOrigin(clip.w, clip.h);
+  sel = { x, y, w: clip.w, h: clip.h };
+  flt = clip.pix;       // 重ねて表示するだけ。px はまだ変えない
+  render(); updateBox();
+  say(`貼り付け ${clip.w}×${clip.h} / ドラッグか矢印キーで移動、Enter か範囲外クリックで確定`);
+});
+
+// キャンバス外(余白)をクリックしたときも、貼り付け中の絵を確定する
+$("stage").addEventListener("pointerdown", e => { if (e.target !== canvas && flt) deselect(); });
+
+// ---- ズーム (Ctrl/⌘ + ホイール、トラックパッドのピンチ) -----------------
+const ZOOMS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32];
+let wheelAcc = 0;
+$("stage").addEventListener("wheel", e => {
+  if (!(e.ctrlKey || e.metaKey)) return; // 通常のスクロールはそのまま
+  e.preventDefault();
+  wheelAcc += e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+  if (Math.abs(wheelAcc) < 40) return;   // ピンチの細かい値をまとめる
+  const dir = wheelAcc < 0 ? 1 : -1;
+  wheelAcc = 0;
+  const i = ZOOMS.indexOf(zoom) + dir;
+  if (i < 0 || i >= ZOOMS.length) return;
+  zoomAt(ZOOMS[i], e.clientX, e.clientY);
+}, { passive: false });
+
 // ---- UI -------------------------------------------------------------
 function setColor(c) {
   color = c;
@@ -292,4 +391,5 @@ addEventListener("dragover", e => e.preventDefault());
 addEventListener("drop", e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
 
 // ---- 初期化 ---------------------------------------------------------
+$("zoom").replaceChildren(...ZOOMS.map(z => new Option(`×${z}`, z)));
 setColor(3); setZoom(3); render();

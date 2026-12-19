@@ -32,6 +32,12 @@ const af = {
         type: 'once',
         execute: execute,
     }),
+    messageVisible: (visible: boolean): ProcessType => ({
+        type: "once",
+        execute: () => {
+            
+        }
+    }),
 
     tileMove: (tile: BattleSprite, xDir: number, yDir: number, cycle: number, perFrame: number): ProcessType => ({
         type: 'time',
@@ -152,6 +158,7 @@ const af = {
             }
         },
         start: () => {
+            sprite.visible = true;
             sprite.scale = 1;
         },
         finish: () => {
