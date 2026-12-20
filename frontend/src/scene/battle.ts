@@ -19,7 +19,10 @@ import { getMoveAnimation } from "./battle/animation/move_animations";
 import type { Processor } from "../sys/process/base";
 import { BattleController } from "../sys/battle/battlesys";
 import { BattleControllerSingle } from "../sys/battle/battleclient";
-import { nextMsgOrSpeedFast, setMsgPos } from "../sys/msg";
+import { clearMsgLines, isMsgVisible, nextMsgOrSpeedFast, setMsgPos, setMsgVisible } from "../sys/msg";
+import { audioOptions } from "../data/audios";
+import { playMusic } from "../audio/audio";
+import { getMove } from "../data/moves";
 
 
 const sheet = getSpriteSheet('effect');
@@ -94,8 +97,12 @@ class BattleScene extends Scene {
 
     public onStart(): void {
         // setAnimation("はかいこうせん", 3, 15);
-        setMsgPos(1, 16);
+        // playMusic(audioOptions.bgm.battle3);
         this.system.start();
+    }
+
+    public onEnd(): void {
+        setMsgVisible(false);
     }
 
     public render(screen: Screen): void {
@@ -114,6 +121,9 @@ class BattleScene extends Scene {
         //         break;
 
         // }
+        if (isMsgVisible()) {
+            drawWindowUI(screen, 0, 12, 20, 6);
+        }
         this.processor?.render(screen);
 
         if (this.params.trainer.showStatus) {
@@ -203,6 +213,10 @@ class BattleScene extends Scene {
 
     private key(ev: KeyboardEvent): void {
         if (ev.key === "r") {
+            this.system.action({
+                type: "move",
+                index: 0,
+            })
             // this.system.start();
         }
         // if (ev.key === 'r') {
@@ -218,7 +232,6 @@ class BattleScene extends Scene {
     }
 
     private handleResults(results: Result[]): void {
-        console.log(results);
         let processes: ProcessType[] = [];
 
         for (const result of results) {
@@ -226,7 +239,9 @@ class BattleScene extends Scene {
                 .is('init', (item) => {
                     const p = this.getOwn(item.users);
                     const e = this.getEnemy(item.users);
-                    return animations.makeStartProcesses(this.params, p.name, p.sprite, p.flags, p.poke, e.name, e.sprite, e.flags, e.poke);
+                    this.params.player.status.name = p.name;
+                    this.params.trainer.status.name = e.name;
+                    return animations.makeStartProcesses(this.params, p.sprite, p.flags, p.poke, e.title, e.sprite, e.flags, e.poke);
                 })
                 .is('change', (item) =>
                     item.users.sort((a, b) => {
@@ -244,12 +259,14 @@ class BattleScene extends Scene {
                         const isOwn = this.ctrlId === ctrlId;
                         const mainUser = isOwn ? this.params.player : this.params.trainer;
                         const mainPoke = isOwn ? this.params.ownPoke : this.params.enemyPoke;
-                        const pokeName = (isOwn ? '' : 'Enemys ') + mainPoke.status.name;
+                        const pokeName = (isOwn ? '' : 'あいての ') + mainPoke.status.name;
 
                         return when(action, 'type')
                             .is("move", (_item) => {
+                                const move = getMove(_item.move_id);
+
                                 let r: ProcessType[] = [];
-                                r.push(animations.message("done", `${pokeName} used a move!`));
+                                r.push(animations.message("done", `${pokeName}の`, `${move.name}!`));
                                 r.push(..._item.results.flatMap(res =>
                                     when(res, 'type')
                                         .is("damage", r => [
@@ -278,6 +295,16 @@ class BattleScene extends Scene {
                 })
                 .is('switch', (item) => {
                     return [] as ProcessType[];
+                })
+                .is("end", () => {
+                    return [
+                        {
+                            type: "once",
+                            execute: () => {
+                                clearMsgLines();
+                            }
+                        }
+                    ] as ProcessType[];
                 })
                 .is('ready', (item) => {
                     return [] as ProcessType[];

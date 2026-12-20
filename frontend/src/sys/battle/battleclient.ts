@@ -16,6 +16,11 @@ class PokeState {
     // }
 }
 
+type ActionEntry = {
+    action: "move" | "change";
+    index: number;
+}
+
 class UserBattleState {
     name: string;
     states: PokeState[];
@@ -39,6 +44,9 @@ export class BattleControllerSingle extends BattleController {
     private state: StateEnum;
     private isFinished: boolean = false;
 
+    private playerEntry: ActionEntry | null = null;
+    private enemyEntry: ActionEntry | null = null;
+
     private playerState: UserBattleState;
     private enemyState: UserBattleState;
 
@@ -50,7 +58,19 @@ export class BattleControllerSingle extends BattleController {
     }
 
     protected send(command: RequestCommand): void {
-        // console.log(command);
+        switch (command.type) {
+            case "move":
+                this.playerEntry = {
+                    action: "move",
+                    index: command.index,
+                };
+                break;
+            case "change":
+                this.playerEntry = {
+                    action: "change",
+                    index: command.index,
+                };
+        }
         const results = this.process(command);
         this.callback(results);
     }
@@ -69,7 +89,8 @@ export class BattleControllerSingle extends BattleController {
                         type: "init",
                         users: [
                             {
-                                name: "てすと",
+                                title: "ポケモントレーナ",
+                                name: "リーフ",
                                 sprite: "girl",
                                 ctrl_id: 1,
                                 flags: ["alive", "alive", "alive"],
@@ -84,13 +105,14 @@ export class BattleControllerSingle extends BattleController {
                                 }
                             },
                             {
+                                title: "ポケモントレーナ",
                                 name: "レッド",
                                 sprite: "boy",
                                 ctrl_id: 2,
                                 flags: ["alive", "alive", "alive"],
                                 poke: {
                                     poke_id: 25,
-                                    name: "ぴかぴか",
+                                    name: "ピカチュウ",
                                     level: 50,
                                     hp: 120,
                                     max_hp: 120,
@@ -111,11 +133,104 @@ export class BattleControllerSingle extends BattleController {
                     exit = true;
                     break;
                 case StateEnum.ACCEPTING:
-                    exit = true;
-                    this.state = StateEnum.PROCESSING;
+                    if (this.playerEntry === null) {
+                        exit = true;
+                    } else {
+                        this.state = StateEnum.PROCESSING;
+                    }
                     break;
                 case StateEnum.PROCESSING:
+                    results.push({
+                        type: "action",
+                        actions: [
+                            {
+                                type: "move",
+                                ctrl_id: 1,
+                                move_id: 63,
+                                results: [
+                                    {
+                                        type: "damage",
+                                        ctrl_id: 2,
+                                        amount: 100,
+                                        effective: "normal",
+                                        is_critical: false,
+                                    },
+                                ]
+                            },
+                            {
+                                type: "move",
+                                ctrl_id: 2,
+                                move_id: 94,
+                                results: [
+                                    {
+                                        type: "damage",
+                                        ctrl_id: 1,
+                                        amount: 100,
+                                        effective: "normal",
+                                        is_critical: false,
+                                    },
+                                ]
+                            },
+                            {
+                                type: "move",
+                                ctrl_id: 2,
+                                move_id: 95,
+                                results: [
+                                    {
+                                        type: "damage",
+                                        ctrl_id: 1,
+                                        amount: 100,
+                                        effective: "normal",
+                                        is_critical: false,
+                                    },
+                                ]
+                            },
+                            {
+                                type: "move",
+                                ctrl_id: 1,
+                                move_id: 101,
+                                results: [
+                                    {
+                                        type: "damage",
+                                        ctrl_id: 2,
+                                        amount: 100,
+                                        effective: "normal",
+                                        is_critical: false,
+                                    },
+                                ]
+                            },
+                            // {
+                            //     type: "move",
+                            //     ctrl_id: 2,
+                            //     move_id: 109,
+                            //     results: [
+                            //         {
+                            //             type: "damage",
+                            //             ctrl_id: 1,
+                            //             amount: 100,
+                            //             effective: "normal",
+                            //             is_critical: false,
+                            //         },
+                            //     ]
+                            // },
+                            {
+                                type: "move",
+                                ctrl_id: 2,
+                                move_id: 138,
+                                results: [
+                                    {
+                                        type: "damage",
+                                        ctrl_id: 1,
+                                        amount: 100,
+                                        effective: "normal",
+                                        is_critical: false,
+                                    },
+                                ]
+                            },
+                        ]
+                    })
                     this.state = StateEnum.NEXT_ACCEPTING;
+                    this.playerEntry = null;
                     break;
                 case StateEnum.NEXT_ACCEPTING:
                     this.state = StateEnum.NEXT_PRE_PROCESS;
@@ -126,6 +241,7 @@ export class BattleControllerSingle extends BattleController {
                     break;
                 case StateEnum.WAITING:
                     exit = true;
+                    this.state = StateEnum.ACCEPTING;
                     break;
             }
             if (exit) {

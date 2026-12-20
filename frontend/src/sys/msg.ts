@@ -21,10 +21,14 @@ let chIndex = 0;
 let scrollLineOffset = 0;
 let scrolling = false;
 let ended = false;
-
+let action: MsgActionType = "prompt";
 
 export function calcMsgDuration(msgs: string[]): number {
     return msgs.map(s => s.length).reduce((p, c) => p + c * (speedOption + 1), 0);
+}
+
+export function setMsgAction(act: MsgActionType): void {
+    action = act;
 }
 
 export function setMsgVisible(state: boolean): void {
@@ -37,8 +41,6 @@ export function setMsgPos(_tx: number, _ty: number): void {
 }
 
 export function resetMsgState(): void {
-    lines = [];
-    maxVisibleLineSize = 0;
     speed = speedOption;
     ticks = 0;
     lineIndex = 0;
@@ -46,6 +48,11 @@ export function resetMsgState(): void {
     scrollLineOffset = 0;
     scrolling = false;
     ended = false;
+}
+
+export function clearMsgLines(): void {
+    lines = [];
+    maxVisibleLineSize = 0;
 }
 
 export function setMsgLines(...msgLines: string[]): void {
@@ -94,8 +101,8 @@ export function updateMsg(): void {
             if (lineIndex - scrollLineOffset < maxVisibleLineSize - 1) {
                 lineIndex++;
                 chIndex = 0;
-            } else {
-                // 最終列で文字描画完了
+            } else if (action === "done" && !ended) {
+                ended = true;
             }
         }
 
@@ -121,6 +128,10 @@ function _nextMsg(): void {
 
 export function isMsgEnded(): boolean {
     return ended;
+}
+
+export function isMsgVisible(): boolean {
+    return visible;
 }
 
 export function nextMsgOrSpeedFast(): void {

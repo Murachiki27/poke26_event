@@ -3,13 +3,13 @@ import { renderEffect, type EffectType } from "../../graphics/battle/effect";
 import type { BattleSprite, PokeDrawData } from "../../graphics/battle/battle";
 import { Flip } from "../../graphics/framebuffer";
 import type { ProcessType } from "../../sys/process/common";
-import type { MsgActionType } from "../../sys/msg";
+import { clearMsgLines, resetMsgState, type MsgActionType } from "../../sys/msg";
 import { getTilePalette, setTilePalette, type Palette } from "../../graphics/palette";
 import type { SpritePos } from "../../sys/pos";
 import { setScrollXFunc, type Screen } from "../../graphics/screen";
 
 function renderSprite(screen: Screen, ticks: number, duration: number, sprite: EffectType, pos: SpritePos) {
-    if (ticks < duration) {
+    if (ticks <= duration) {
         renderEffect(screen, sprite, pos[0], pos[1]);
     }
 }
@@ -19,9 +19,10 @@ const af = {
         type: 'time',
         duration: duration,
     }),
-    howl: (howl: Howl): ProcessType => ({
+    howl: (howl: Howl, blocking: boolean = true): ProcessType => ({
         type: 'howl',
         howl: howl,
+        blocking: blocking,
     }),
     message: (action: MsgActionType, ...messages: string[]): ProcessType => ({
         type: 'message',
@@ -32,10 +33,11 @@ const af = {
         type: 'once',
         execute: execute,
     }),
-    messageVisible: (visible: boolean): ProcessType => ({
-        type: "once",
+
+    msgClear: (): ProcessType => ({
+        type: 'once',
         execute: () => {
-            
+            clearMsgLines();
         }
     }),
 
@@ -61,6 +63,7 @@ const af = {
         type: "time",
         duration: 120,
         update: (ticks) => {
+            const t = ticks - 1;
             const palettes: Palette[] = [
                 [1, 2, 3, 3],
                 [2, 3, 3, 3],
@@ -76,14 +79,14 @@ const af = {
                 [0, 1, 2, 3],
             ];
             let i: number;
-            if (ticks < 48) {
-                i = Math.floor(ticks / 4);
-            } else if (ticks < 84) {
-                i = Math.floor((ticks - 48) / 3);
-            } else if (ticks < 108) {
-                i = Math.floor((ticks - 84) / 2);
+            if (t < 48) {
+                i = Math.floor(t / 4);
+            } else if (t < 84) {
+                i = Math.floor((t - 48) / 3);
+            } else if (t < 108) {
+                i = Math.floor((t - 84) / 2);
             } else {
-                i = ticks - 108;
+                i = t - 108;
             }
             setTilePalette(palettes[i]);
         },

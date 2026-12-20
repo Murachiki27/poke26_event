@@ -18,6 +18,18 @@ if (!str_starts_with($request_path, '/api/')) {
     Export::httpError(404);
 }
 
+if ($request_path === "/api/pokes.json") {
+    header('Content-Type: application/json');
+    echo file_get_contents(DATA_PATH . '/pokes.json');
+    exit;
+}
+if ($request_path === "/api/moves.json") {
+    header('Content-Type: application/json');
+    echo file_get_contents(DATA_PATH . '/moves.json');
+    exit;
+}
+
+
 $path = implode('\\', array_map(
     fn ($segment) => str_replace(' ', '', ucwords(str_replace(['_', '-'], ' ', $segment))),
     array_filter(explode('/', trim($request_path, '/')))

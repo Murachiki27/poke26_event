@@ -78,7 +78,7 @@ export class BattleSprite {
                 break;
             default:
                 if (this.coordMode === 'sprite') {
-                    screen.blitTileBufSpriteCoords(this.sprite, this.x, this.y);
+                    screen.blitTileBufSpriteCoords(this.sprite, this.x, this.y, 0, 0, this.sprite.tileWidth, this.sprite.tileHeight, 0);
                 } else {
                     screen.blitTileBuf(this.sprite, this.x, this.y);
                 }

@@ -1,3 +1,4 @@
+import { getSfx, getSfxBattle } from "../../../audio/audio";
 import { PALETTE_DARK, PALETTE_DEFAULT } from "../../../graphics/palette";
 import type { ProcessType } from "../../../sys/process/common";
 import af from "../animatefuncs";
@@ -5,12 +6,14 @@ import effects from "./effects";
 
 const animations: Record<number, (isEnemy: boolean) => ProcessType[]> = {
     63: (isEnemy: boolean): ProcessType[] => [// はかいこうせん
+        af.howl(getSfxBattle("1b"), false),
         af.palette(PALETTE_DARK),
         af.wait(10), // chaging sprite frame wait
         ...effects.charging(isEnemy), // 95
         af.wait(1),
         af.flash(),
         af.wait(10), // beam sprite frame wait
+        af.howl(getSfxBattle("36"), false),
         ...effects.beamsWithFlash(isEnemy),
         af.flash(),
         af.flash(),
@@ -28,6 +31,7 @@ const animations: Record<number, (isEnemy: boolean) => ProcessType[]> = {
         af.screenWave(),
     ],
     95: (isEnemy: boolean): ProcessType[] => [// さいみんじゅつ
+        af.howl(getSfxBattle("35"), false),
         af.paletteWave(),
     ],
     101: (isEnemy: boolean): ProcessType[] => [//ナイトヘッド

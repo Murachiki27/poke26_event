@@ -36,8 +36,8 @@ export class FrameBuffer {
         this.buf.fill(color);
     }
 
-    public blit(src: Uint8Array, x: number, y: number, w: number, h: number, u: number, v: number, scale: number, srcW: number, flip: FlipFlag = Flip.NONE): void {
-        this._blit(src, x, y, w, h, u, v, scale, srcW, flip);
+    public blit(src: Uint8Array, x: number, y: number, w: number, h: number, u: number, v: number, scale: number, srcW: number, flip: FlipFlag = Flip.NONE, transparent: ColorValue | null = null): void {
+        this._blit(src, x, y, w, h, u, v, scale, srcW, flip, transparent);
     }
 
     private _blit(src: Uint8Array, x: number, y: number, w: number, h: number, u: number, v: number, scale: number, sw: number, flip: FlipFlag = Flip.NONE, transparent: ColorValue | null = null): void {

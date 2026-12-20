@@ -1,4 +1,4 @@
-import type { PokeBattleData, PokeFlag, PokeStatus } from "./entity";
+import type { PokeBattleData, PokeFlag, PokeStatusType } from "./entity";
 
 export type PokeDataResponse = {
     poke_id: number;
@@ -35,7 +35,7 @@ type MARHeal = {
 type MARStatus = {
     type: 'status';
     ctrl_id: number;
-    status: PokeStatus;
+    status: PokeStatusType;
 };
 type MARNoSleep = {
     type: 'no_sleep';
@@ -68,6 +68,7 @@ export type PostActionEventType = PARDamage;
 type InitUser = {
     ctrl_id: number;
     sprite: string;
+    title?: string;
     name: string;
     poke: PokeDataResponse;
     flags: PokeFlag[];

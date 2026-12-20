@@ -3,7 +3,7 @@
 import af from "./animatefuncs";
 import effects from "./animation/effects";
 import type { ProcessFactory } from "../../graphics/animator";
-import { PALETTE_DARK, PALETTE_DEFAULT } from "../../graphics/palette";
+import { PALETTE_DARK, PALETTE_DEFAULT, setTilePalette } from "../../graphics/palette";
 import { getUserName } from "../../sys/userdata";
 import type { PokeDataResponse } from "../../sys/battle/events";
 import type { ProcessType } from "../../sys/process/common";
@@ -13,6 +13,11 @@ import { getPokeSpriteBackUV, getPokeSpriteFrontUV } from "../../data/poke_sprit
 import type { BattleParams } from "../../graphics/battle/battle";
 import type { PokeFlag } from "../../sys/battle/entity";
 import { tileToPixel } from "../../graphics/screen";
+import { wait } from "../scene";
+import { getSfx, getSfxCry } from "../../audio/audio";
+import type { AudioCryType } from "../../data/audios";
+import { drawTextUI, drawWindowUI } from "../../graphics/ui";
+import { setMsgPos, setMsgVisible } from "../../sys/msg";
 
 const sheetOp = getSpriteSheet('OP');
 const sheetCharaGraphics = getSpriteSheet('charaGraphics');
@@ -21,7 +26,7 @@ const sheetBattleBack = getSpriteSheet('battleBack');
 
 
 function makeStartProcesses(
-    params: BattleParams, name1: string, spriteType1: string, flags1: PokeFlag[], ownPoke: PokeDataResponse, name2: string, spriteType2: string, flags2: PokeFlag[], enemyPoke: PokeDataResponse
+    params: BattleParams, spriteType1: string, flags1: PokeFlag[], ownPoke: PokeDataResponse, title: string | undefined, spriteType2: string, flags2: PokeFlag[], enemyPoke: PokeDataResponse
 ): ProcessType[] {
 
     const sprMap = (type: string, isBack: boolean): { u: number, v: number, w: number, h: number } => {
@@ -45,6 +50,30 @@ function makeStartProcesses(
     };
     return [
         {
+            type: "time",
+            duration: 180,
+            render: (screen) => {
+                drawWindowUI(screen, 5, 14, 10, 9);
+                drawTextUI(screen, params.player.status.name, 8, 16);
+                drawTextUI(screen, "VS", 9, 18);
+                drawTextUI(screen, params.trainer.status.name, 8, 20);
+            }
+        },
+        {
+            type: "once",
+            execute: () => {
+                setMsgPos(1, 14);
+                setMsgVisible(true);
+            }
+        },
+        {
+            type: "time",
+            duration: 1,
+            start: () => setTilePalette([3, 3, 3, 3]),
+            finish: () => setTilePalette([0, 1, 2, 3]),
+        },
+        af.wait(3 + 1),
+        {
             type: 'time',
             duration: 72,
             start: () => {
@@ -53,19 +82,18 @@ function makeStartProcesses(
                 const spr1 = scaledSprite(sheetCharaGraphics.value, uv1.u, uv1.v, uv1.w, uv1.h, 2);
                 const spr2 = sprite(sheetCharaGraphics.value, uv2.u, uv2.v, uv2.w, uv2.h);
                 params.player.sprite.setSprite(spr1);
-                params.player.status.name = name1;
                 params.player.status.flags = flags1;
                 params.player.status.spriteId = "0";
-                params.player.status.name = name2;
                 params.trainer.sprite.setSprite(spr2);
                 params.trainer.status.flags = flags2;
                 params.trainer.status.spriteId = "0";
                 params.player.sprite.coordMode = 'sprite';
                 params.trainer.sprite.coordMode = 'sprite';
                 params.player.sprite.x = 152;
-                params.player.sprite.y = 40;
+                params.player.sprite.y = 32;
                 params.trainer.sprite.x = -48;
                 params.trainer.sprite.y = 0;
+                setTilePalette([0, 2, 3, 3]);
             },
             update: () => {
                 params.player.sprite.x -= 2
@@ -75,31 +103,34 @@ function makeStartProcesses(
                 params.player.sprite.coordMode = 'tile';
                 params.trainer.sprite.coordMode = 'tile';
                 params.player.sprite.x = 1;
-                params.player.sprite.y = 5;
+                params.player.sprite.y = 4;
                 params.trainer.sprite.x = 12;
                 params.trainer.sprite.y = 0;
+                setTilePalette([0, 1, 2, 3]);
             }
         },
+        af.wait(3),
+        af.howl(getSfx("trainer_appeared")),
         // af.howl(getSnd("pikirn")),
         af.wait(20),
         af.once(() => {
             params.player.showStatus = true;
             params.trainer.showStatus = true;
         }),
-        {
-            type: "msg:visible",
-            visible: true,
-        },
-        af.message("prompt", name2 + "が", "しょうぶを しかけてきた!"),
+        af.message("prompt", (title !== undefined ? title + "の " : "") + params.trainer.status.name + "が", "しょうぶを しかけてきた!"),
         af.once(() => {
             params.player.showStatus = false;
             params.trainer.showStatus = false;
         }),
+        af.msgClear(),
+        af.wait(3 + 3),
         af.tileMove(params.trainer.sprite, 1, 0, 8, 2),
         ...makeSummonEnemy(params, enemyPoke),
         af.wait(40),
         af.tileMove(params.player.sprite, -1, 0, 9, 2),
         ...makeSummonOwn(params, ownPoke),
+        af.wait(3),
+        af.msgClear(),
     ];
 }
 
@@ -144,9 +175,10 @@ function makeSummonOwn(params: BattleParams, poke: PokeDataResponse): ProcessTyp
             params.ownPoke.sprite.setSprite(spr);
             params.ownPoke.showStatus = true;
         }),
+        af.wait(3),
         effects.poof(40, 88),
         af.scaler(params.ownPoke.sprite),
-        // af.howl(getSnd("nakigoe")),
+        af.howl(getSfxCry(poke.poke_id as AudioCryType)),
     ];
 }
 
@@ -170,7 +202,7 @@ function makeSummonEnemy(params: BattleParams, poke: PokeDataResponse): ProcessT
             params.enemyPoke.showStatus = true;
         }),
         af.scaler(params.enemyPoke.sprite),
-        // af.howl(getSnd("nakigoe")),
+        af.howl(getSfxCry(poke.poke_id as AudioCryType)),
     ];
 }
 

@@ -1,5 +1,5 @@
 import type { Screen } from "../../graphics/screen";
-import { isMsgEnded, setMsgLines, setMsgVisible, type MsgActionType } from "../msg";
+import { isMsgEnded, resetMsgState, setMsgAction, setMsgLines, type MsgActionType } from "../msg";
 import { Processor, type Process } from "./base";
 
 export type ProcessBaseType = {
@@ -22,21 +22,16 @@ export type TimedProcessType = ProcessBaseType & {
 export type HowlProcessType = ProcessBaseType & {
     type: 'howl';
     howl: Howl;
+    blocking: boolean;
 };
 
 export type MessageProcessType = ProcessBaseType & {
     type: 'message';
     messages: string[];
     action: MsgActionType;
-    // msg?: Msg;
 };
 
-export type MessageVisibleProcessType = ProcessBaseType & {
-    type: 'msg:visible';
-    visible: boolean;
-}
-
-export type ProcessType = OnceProcessType | TimedProcessType | HowlProcessType | MessageProcessType | MessageVisibleProcessType;
+export type ProcessType = OnceProcessType | TimedProcessType | HowlProcessType | MessageProcessType;
 
 export function createProcessor(processes: ProcessType[]): Processor {
     let index = 0;
@@ -58,8 +53,6 @@ export function create(type: ProcessType): Process | null {
             return new HowlProcess(type);
         case 'message':
             return new MessageProcess(type);
-        case 'msg:visible':
-            return new MessageVisibleProcess(type);
         default:
             return null;
     }
@@ -111,8 +104,18 @@ class HowlProcess extends ProcessBase<HowlProcessType> {
         this.howl = type.howl;
     }
 
+    onStart(): void {
+        this.howl.play();
+    }
+
+    onFinish(): void {
+        if (this.type.blocking) {
+            this.howl.stop();
+        }
+    }
+
     isComplete(): boolean {
-        return !this.howl.playing();
+        return !this.type.blocking || !this.howl.playing();
     }
 }
 
@@ -131,15 +134,11 @@ class OnceProcess extends ProcessBase<OnceProcessType> {
     }
 }
 class MessageProcess extends ProcessBase<MessageProcessType> {
-    // private msg: Msg;
-    constructor(type: MessageProcessType) {
-        super(type);
-        // this.msg = type.msg ?? getMainMsg();
-    }
 
     onStart(): void {
-        // this.msg.set(this.type.messages);
         setMsgLines(...this.type.messages);
+        setMsgAction(this.type.action);
+        resetMsgState();
     }
 
     isComplete(): boolean {
@@ -147,17 +146,3 @@ class MessageProcess extends ProcessBase<MessageProcessType> {
         return isMsgEnded();
     }
 }
-class MessageVisibleProcess extends ProcessBase<MessageVisibleProcessType> {
-    constructor(type: MessageVisibleProcessType) {
-        super(type);
-    }
-
-    onStart(): void {
-        setMsgVisible(this.type.visible);
-    }
-
-    isComplete(): boolean {
-        return true;
-    }
-}
-

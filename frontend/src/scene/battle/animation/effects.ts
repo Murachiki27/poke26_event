@@ -4,6 +4,7 @@ import { Flip } from "../../../graphics/framebuffer";
 import { TILE_PIXEL } from "../../../graphics/screen";
 import type { SpritePos } from "../../../sys/pos";
 import type { ProcessType } from "../../../sys/process/common";
+import { getSfx } from "../../../audio/audio";
 
 function beam(duration: number, isEnemy: boolean, state: number): ProcessType {
     return {
@@ -74,7 +75,7 @@ const effects = {
     beamsWithFlash: (isEnemy: boolean): ProcessType[] => {
         const beamFlash = (state: number): ProcessType[] => [
             af.flash(),
-            beam(10, isEnemy, state),
+            beam(2, isEnemy, state),
             af.flash(),
         ];
 
@@ -92,9 +93,13 @@ const effects = {
     poof: (x: number, y: number): ProcessType => ({
         type: 'time',
         duration: 30,
+        start: () => {
+            getSfx("ball_poof").play();
+        },
         render: (screen, ticks) => {
-            const t = Math.trunc(ticks / 5);
-            const u = Math.trunc(ticks / 10) * 4;
+            const ti = ticks - 1;
+            const t = Math.trunc(ti / 5);
+            const u = Math.trunc(ti / 10) * 4;
             let type: EffectType;
             if (t === 0) {
                 type = "poof1";

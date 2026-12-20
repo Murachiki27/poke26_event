@@ -8,3 +8,4 @@ const DB_DSN_POKE26 = 'mysql:host=db;dbname=poke26;charset=utf8';
 const DB_USERNAME = 'pikachu';
 const DB_PASSWORD = 'pikachu2026';
 
+const DATA_PATH = __DIR__ . '/data';

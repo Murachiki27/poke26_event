@@ -1,4 +1,5 @@
 import type { HowlOptions } from "howler";
+import { audioOptions, type AudioBattleType, type AudioCryType, type AudioEffectType } from "../data/audios";
 
 const ok = new Howl({
     src: [`${import.meta.env.BASE_URL}assets/audio/sfx/next.ogg`],
@@ -10,6 +11,9 @@ export type LoopHowlOption = HowlOptions & {
     loopEnd: number;
 };
 
+/**
+ * @deprecated
+ */
 export const AUDIO = {
     se: {
         ok: ok,
@@ -43,6 +47,8 @@ export class LoopHowl extends Howl {
 let music: LoopHowl | null = null;
 let musicVol = 5;
 
+let howlCache: Map<string, Howl> = new Map();
+
 
 export function playMusic(opt: LoopHowlOption): void {
     if (music) {
@@ -52,6 +58,30 @@ export function playMusic(opt: LoopHowlOption): void {
     music = new LoopHowl(opt);
     music.volume(musicVol / 50);
     music.playMusic();
+}
+
+
+export function getSfx(type: AudioEffectType): Howl {
+    return get("e_" + type, audioOptions.se[type]);
+}
+
+export function getSfxCry(type: AudioCryType): Howl {
+    return get("c_" + type, audioOptions.cry[type]);
+}
+
+export function getSfxBattle(type: AudioBattleType): Howl {
+    return get("b_" + type, audioOptions.battle[type]);
+}
+
+function get(key: string, opt: HowlOptions): Howl {
+    const c = howlCache.get(key);
+    if (c) {
+        return c;
+    }
+    const howl = new Howl(opt);
+    howl.volume(musicVol / 50);
+    howlCache.set(key, howl);
+    return howl;
 }
 
 export function stopMusic(): void {

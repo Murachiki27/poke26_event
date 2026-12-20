@@ -1,6 +1,7 @@
 
 export type PokeFlag = 'alive' | 'fainted' | 'statusless';
-export type PokeStatus = 'none' | 'paralysis' | 'poison' | 'burn' | 'freeze' | 'sleep';
+export type PokeStatusType = 'none' | 'paralysis' | 'poison' | 'burn' | 'freeze' | 'sleep';
+export type PokeType = 'normal' | 'grass' | 'fire' | 'water' | 'electric' | 'bug' | 'flying' | 'rock' | 'poison' | 'ground' | 'ice' | 'fighting' | 'psychic' | 'ghost' | 'dragon';
 
 export type PokeBattleData = {
     id: number;

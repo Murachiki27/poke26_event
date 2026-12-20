@@ -1,7 +1,7 @@
 import { SHEET_WIDTH } from "../data/sheet.ts";
 import type { SpriteBuffer } from "../data/sprite.ts";
 import type {Sprite} from "../io/asset.ts";
-import { Flip, FrameBuffer, type ColorMapper, type FlipFlag } from "./framebuffer.ts";
+import { Flip, FrameBuffer, type ColorMapper, type ColorValue, type FlipFlag } from "./framebuffer.ts";
 import { getTilePaletteColor } from "./palette.ts";
 
 export const TILE_PIXEL = 8;
@@ -159,11 +159,11 @@ export class Screen {
 
     public blitTileBufSpriteCoords(
         buf: SpriteBuffer, x: number, y: number,
-        tu: number = 0, tv: number = 0, tw: number = buf.tileWidth, th: number = buf.tileHeight
+        tu: number = 0, tv: number = 0, tw: number = buf.tileWidth, th: number = buf.tileHeight, transparent: ColorValue | null = null
     ): void {
         const w = tw * TILE_PIXEL, h = th * TILE_PIXEL;
         const u = tu * TILE_PIXEL, v = tv * TILE_PIXEL;
-        this.frameBuffer.blit(buf.buf, x, y, w, h, u, v, 1, buf.tileWidth * TILE_PIXEL);
+        this.frameBuffer.blit(buf.buf, x, y, w, h, u, v, 1, buf.tileWidth * TILE_PIXEL, Flip.NONE, transparent);
     }
 
     public blitTileBuf(
