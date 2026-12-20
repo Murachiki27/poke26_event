@@ -97,7 +97,7 @@ class BattleScene extends Scene {
 
     public onStart(): void {
         // setAnimation("はかいこうせん", 3, 15);
-        // playMusic(audioOptions.bgm.battle3);
+        playMusic(audioOptions.bgm.battle3);
         this.system.start();
     }
 
@@ -208,6 +208,12 @@ class BattleScene extends Scene {
         // }
         // updateAnimation();
         // this.animator.update(this.stateParams);
+        if (!this.processor?.isProcessing()) {
+            this.system.action({
+                type: "move",
+                index: 0,
+            });
+        }
         nextMsgOrSpeedFast();
     }
 
