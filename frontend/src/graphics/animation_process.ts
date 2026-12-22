@@ -1,4 +1,3 @@
-import { emptyData, getPokeData, type PokeData, type PokeId } from "../data/pokes";
 import { getSpriteSheet } from "../data/sheet";
 import { EMPTY_SPRITE, scaledSprite, sprite, type SpriteBuffer } from "../data/sprite";
 import { calcMsgDuration, resetMsgState, setMsgLines, setMsgPos, setMsgVisible } from "../sys/msg";
@@ -74,12 +73,12 @@ export class UserState {
     sprite: BattleSprite;
     isBack: boolean;
 
-    currentPoke: PokeData;
+    // currentPoke: PokeData;
 
     constructor(userName: string, isBack: boolean) {
         this.name = userName;
         this.sprite = new BattleSprite(isBack ? 1 : 12, isBack ? 5 : 0, true);
-        this.currentPoke = emptyData;
+        // this.currentPoke = emptyData;
         this.isBack = isBack;
     }
 
@@ -88,12 +87,12 @@ export class UserState {
         this.sprite.setSprite(buf);
     }
 
-    loadMonster(id: PokeId): void {
-        this.currentPoke = getPokeData(id);
-        const s = this.isBack ? this.currentPoke.back : this.currentPoke.front;
-        const buf = this.isBack ? scaledSprite(sheetBattleBack.value, s.u, s.v, s.w, s.h, 2) : sprite(sheetBattleFront.value, s.u, s.v, s.w, s.h);
-        this.sprite.setSprite(buf);
-    }
+    // loadMonster(id: PokeId): void {
+    //     // this.currentPoke = getPokeData(id);
+    //     // const s = this.isBack ? this.currentPoke.back : this.currentPoke.front;
+    //     // const buf = this.isBack ? scaledSprite(sheetBattleBack.value, s.u, s.v, s.w, s.h, 2) : sprite(sheetBattleFront.value, s.u, s.v, s.w, s.h);
+    //     // this.sprite.setSprite(buf);
+    // }
 
     render(screen: Screen): void {
         this.sprite.render(screen);
@@ -255,10 +254,10 @@ const common = {
         }
     }),
 
-    loadMonster: (userState: UserState, id: PokeId) => factory(() => ({
+    loadMonster: () => factory(() => ({
         duration: 0,
         start: () => {
-            userState.loadMonster(id);
+            // userState.loadMonster(id);
         },
     })),
 

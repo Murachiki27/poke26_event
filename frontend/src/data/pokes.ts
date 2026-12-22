@@ -1,36 +1,33 @@
-import { tileToPixel } from "../graphics/screen";
-import type { SpriteOffset } from "./sprite";
+import type { PokeType } from "../sys/battle/entity";
 
 export type PokeData = {
+    id: number;
     name: string;
-    front: SpriteOffset;
-    back: SpriteOffset;
+    types: PokeType[];
+    hp: number;
+    attack: number;
+    defense: number;
+    sp_attack: number;
+    sp_defense: number;
+    speed: number;
 };
 
-const FW = tileToPixel(7), FH = tileToPixel(7);
-const BW = 28, BH = 28;
+const pokes: Map<number, PokeData> = new Map();
 
-const pokes = {
-    1: {
-        name: "ゲンガー",
-        front: { u: tileToPixel(0), v: tileToPixel(0), w: FW, h: FH },
-        back: { u: tileToPixel(0), v: tileToPixel(4), w: BW, h: BH },
-    },
-    2: {
-        name: "ピカチュウ",
-        front: { u: tileToPixel(0), v: tileToPixel(0), w: FW, h: FH },
-        back: { u: tileToPixel(0), v: tileToPixel(4), w: BW, h: BH },
-    },
-} satisfies Record<number, PokeData>;
+export async function loadPokes(): Promise<void> {
+    const response = await fetch("/api/pokes.json");
+    const json = await response.json() as PokeData[];
 
-export type PokeId = keyof typeof pokes;
+    json.forEach(poke => {
+        pokes.set(poke.id, poke);
+    });
+    console.log("load pokes", pokes);
+}
 
-export const emptyData: PokeData = {
-    name: "けつばん",
-    front: { u: 0, v: 0, w: 0, h: 0 },
-    back: { u: 0, v: 0, w: 0, h: 0 },
-};
-
-export function getPokeData(id: PokeId): PokeData {
-    return pokes[id];
+export function getPoke(id: number): PokeData {
+    const poke = pokes.get(id);
+    if (!poke) {
+        throw new Error("poke id: " + id + " does not found.");
+    }
+    return poke;
 }
