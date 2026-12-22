@@ -18,7 +18,7 @@ import animations from "./battle/animations";
 import { getMoveAnimation } from "./battle/animation/move_animations";
 import type { Processor } from "../sys/process/base";
 import { BattleController } from "../sys/battle/battlesys";
-import { BattleControllerSingle } from "../sys/battle/battleclient";
+import { BattleControllerSingle } from "../sys/battle/client/battleclient";
 import { clearMsgLines, isMsgVisible, nextMsgOrSpeedFast, setMsgPos, setMsgVisible } from "../sys/msg";
 import { audioOptions } from "../data/audios";
 import { playMusic } from "../audio/audio";

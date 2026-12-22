@@ -1,21 +1,24 @@
 import type { PokeStatusType, PokeType } from "../sys/battle/entity";
 
-export type MoveActionDamageType = {
+type MoveActionDamageBase = {
+    when?: { status: PokeStatusType };
+    with?: { status: PokeStatusType, chance: number };
+};
+export type MoveActionDamageType = MoveActionDamageBase & {
     type: "damage";
     power: number;
     special: boolean;
-    when?: PokeStatusType;
-    with?: {
-        status: PokeStatusType;
-        chance: number;
-    };
+};
+export type MoveActionDamageFunctionType = MoveActionDamageBase & {
+    type: "damage_function";
+    function: string;
 };
 export type MoveActionStatusType = {
     type: "status";
     status: PokeStatusType;
 };
+export type MoveActionType = MoveActionDamageType | MoveActionDamageFunctionType | MoveActionStatusType;
 
-export type MoveActionType = MoveActionDamageType | MoveActionStatusType;
 
 export type MoveData = {
     id: number;

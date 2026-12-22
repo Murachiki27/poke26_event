@@ -1,5 +1,8 @@
-import { BattleController } from "./battlesys";
-import type { RequestCommand, Result } from "./events";
+import type { MoveData } from "../../../data/moves";
+import { BattleController } from "../battlesys";
+import type { ActionEventType, BattleCommand, MoveActionResult, RequestCommand, Result } from "../events";
+import { DamageFunction, RandomFunction, ResultFunction } from "./functions";
+import type { UserBattleFieldState } from "./states";
 
 class PokeState {
 
@@ -20,6 +23,12 @@ type ActionEntry = {
     action: "move" | "change";
     index: number;
 }
+
+type ActionOrderEntry = {
+    command: BattleCommand;
+    commander: UserBattleFieldState;
+    listener: UserBattleFieldState;
+};
 
 class UserBattleState {
     name: string;
@@ -249,5 +258,136 @@ export class BattleControllerSingle extends BattleController {
             }
         }
         return results;
+    }
+
+    private processActionEntries(action_entries: ActionOrderEntry[]): ActionEventType[] {
+        // let changes: UserPokeInfo[] = [];
+        let actionResults: ActionEventType[] = [];
+        for (const t of action_entries) {
+            const commander = t.commander;
+            const commander_poke = commander.poke();
+
+            // if (t.command.type === 'change') {
+            //     commander.set(t.command.index);
+            //     const new_poke = commander.poke();
+            //     changes.push(ResultFunction.userPokeInfo(commander.ctrlId, new_poke));
+            //     continue;
+            // }
+
+            if (t.command.type === 'escape') {
+                continue;
+            }
+
+            const move = commander_poke.move(t.command.index);
+            const listener = t.listener;
+
+            if (!commander_poke.isActive()) {
+                continue;
+            }
+            if (commander_poke.isSleeping()) {
+                continue;
+            } else if (commander_poke.status === 'sleep') {
+                continue;
+            }
+            if (commander_poke.status === 'paralysis') {
+                if (RandomFunction.chance(25)) {
+                    actionResults.push(ResultFunction.eventMoveSkip(commander.ctrlId, "paralysis"));
+                    continue;
+                }
+            }
+
+            move.use();
+            let results: MoveActionResult[] = [];
+            if (RandomFunction.chance(DamageFunction.calcAccuracy(move.base, commander.rank, listener.rank))) {
+                results = this.processMove(commander, listener, move.base);
+            } else {
+                results = [ResultFunction.moveActionMiss(commander.ctrlId)];
+            }
+            actionResults.push(ResultFunction.eventMove(
+                commander.ctrlId,
+                move.base.id,
+                results
+            ));
+        }
+
+        // if (!empty($changes)) {
+        //     return array_merge([
+        //         [
+        //             'type' => 'change',
+        //             'users' => $changes,
+        //         ],
+        //     ], $move_results);
+        // }
+        return actionResults;
+    }
+
+    private processMove(
+        commander: UserBattleFieldState,
+        listener: UserBattleFieldState,
+        move: MoveData
+    ): MoveActionResult[] {
+        const commanderPoke = commander.poke();
+        const listenerPoke = listener.poke();
+        if (!listenerPoke.isActive()) {
+            return [];
+        }
+        const action = move.action;
+        if (action.type === "damage" || action.type === "damage_function") {
+            const whenSleep = action.when?.status === "sleep";
+            if (whenSleep && listenerPoke.status !== "sleep") {
+                return [ResultFunction.moveActionNoSleep(listener.ctrlId)];
+            }
+            const result = DamageFunction.calc(
+                commanderPoke, commander.rank, listenerPoke, listener.rank, move.type, action
+            );
+            if (result.damage > 0) {
+                listenerPoke.damage(result.damage);
+                let res: MoveActionResult[] = [
+                    ResultFunction.moveActionDamage(
+                        listener.ctrlId,
+                        result.damage,
+                        result.effective,
+                        result.critical,
+                    )
+                ];
+
+                if (whenSleep) {
+                    const healAmount = Math.floor(result.damage / 2);
+                    commanderPoke.heal(healAmount);
+                    res.push(
+                        ResultFunction.moveActionHeal(
+                            commander.ctrlId,
+                            healAmount,
+                            true,
+                            true
+                        )
+                    );
+                }
+                if (action.with) {
+                    if (RandomFunction.chance(action.with.chance)) {
+                        listenerPoke.applyStatus(action.with.status);
+                        res.push(
+                            ResultFunction.moveActionStatus(
+                                listener.ctrlId,
+                                listenerPoke.name,
+                                action.with.status
+                            )
+                        );
+                    }
+                }
+                return res;
+            } else {
+                return [ResultFunction.moveActionNoDamage(listener.ctrlId)];
+            }
+        } else if (action.type === "status") {
+            listenerPoke.applyStatus(action.status);
+            return [ResultFunction.moveActionStatus(
+                listener.ctrlId,
+                listenerPoke.name,
+                action.status
+            )];
+        } else {
+            return [ResultFunction.moveActionUnknown()];
+        }
     }
 }

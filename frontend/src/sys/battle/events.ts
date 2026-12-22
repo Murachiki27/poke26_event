@@ -1,4 +1,4 @@
-import type { PokeBattleData, PokeFlag, PokeStatusType } from "./entity";
+import type { DamageEffectiveType, PokeBattleData, PokeFlag, PokeStatusType } from "./entity";
 
 export type PokeDataResponse = {
     poke_id: number;
@@ -10,54 +10,56 @@ export type PokeDataResponse = {
     active: boolean;
 };
 
-type MARDamage = {
+export type MARDamage = {
     type: 'damage';
     ctrl_id: number;
     amount: number;
     is_critical: boolean;
-    effective: 'normal' | 'super' | 'not';
+    effective: DamageEffectiveType;
 };
-type MARNoDamage = {
+export type MARNoDamage = {
     type: 'no_damage';
     ctrl_id: number;
 };
-type MARMiss = {
+export type MARMiss = {
     type: 'miss';
     ctrl_id: number;
 };
-type MARHeal = {
+export type MARHeal = {
     type: 'heal';
     ctrl_id: number;
     amount: number;
     no_message: boolean;
     no_animation: boolean;
 };
-type MARStatus = {
+export type MARStatus = {
     type: 'status';
     ctrl_id: number;
     status: PokeStatusType;
 };
-type MARNoSleep = {
+export type MARNoSleep = {
     type: 'no_sleep';
     ctrl_id: number;
 };
-export type MoveActionResult = MARDamage | MARNoDamage | MARMiss | MARHeal | MARStatus | MARNoSleep;
+export type MARUnknown = {
+    type: 'unknown';
+};
+export type MoveActionResult = MARDamage | MARNoDamage | MARMiss | MARHeal | MARStatus | MARNoSleep | MARUnknown;
 
-type MoveEvent = {
+export type MoveEvent = {
     type: 'move';
     ctrl_id: number;
     move_id: number;
     results: MoveActionResult[];
 };
-type MoveSkipEvent = {
+export type MoveSkipEvent = {
     type: 'move_skip';
     ctrl_id: number;
     cause: 'sleep' | 'paralysis' | 'freeze' | 'get_up';
 };
 export type ActionEventType = MoveEvent | MoveSkipEvent;
 
-
-type PARDamage = {
+export type PARDamage = {
     type: 'damage';
     ctrl_id: number;
     amount: number;
@@ -65,58 +67,54 @@ type PARDamage = {
 };
 export type PostActionEventType = PARDamage;
 
-type InitUser = {
+export type UserPokeInfo = {
     ctrl_id: number;
+    poke: PokeDataResponse;
+};
+
+export type InitUser = UserPokeInfo & {
     sprite: string;
     title?: string;
     name: string;
-    poke: PokeDataResponse;
     flags: PokeFlag[];
 };
-type InitResult = {
+export type InitResult = {
     type: 'init';
     users: [InitUser, InitUser];
 };
-type ReadyResult = {
+export type ReadyResult = {
     type: 'ready';
 };
-type ChangeEvent = {
+export type ChangeEvent = {
     type: 'change';
-    users: {
-        ctrl_id: number;
-        poke: PokeDataResponse;
-    }[];
+    users: UserPokeInfo[];
 };
-type ActionResult = {
+export type ActionResult = {
     type: 'action';
     actions: ActionEventType[];
 };
-type PostActionResult = {
+export type PostActionResult = {
     type: 'post';
     actions: PostActionEventType[];
 };
-type NeedChangeResult = {
+export type NeedChangeResult = {
     type: 'need_change';
     users: {
         ctrl_id: number;
     }[];
 };
-type RequestChangeResult = {
+export type RequestChangeResult = {
     type: 'request_change';
     ctrl_id: number;
     next_poke_id: number;
 };
-type SwitchResult = {
+export type SwitchResult = {
     type: 'switch';
-    users: {
-        ctrl_id: number;
-        poke: PokeDataResponse;
-    }[];
+    users: UserPokeInfo[];
 };
-type EndResult = {
+export type EndResult = {
     type: 'end';
 };
-
 
 export type Result =
     InitResult | ReadyResult | ChangeEvent |
@@ -139,5 +137,8 @@ type ChangeCommand = {
     type: 'change';
     index: number;
 };
+type EscapeCommand = {
+    type: 'escape';
+};
 export type RequestCommand = EntryCommand | ReadyCommand | BattleCommand;
-export type BattleCommand = MoveCommand | ChangeCommand;
+export type BattleCommand = MoveCommand | ChangeCommand | EscapeCommand;

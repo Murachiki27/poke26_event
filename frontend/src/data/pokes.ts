@@ -1,6 +1,7 @@
-import type { PokeType } from "../sys/battle/entity";
+import type { PokeDeterminantValue, PokeType } from "../sys/battle/entity";
+import type { MoveData } from "./moves";
 
-export type PokeData = {
+export type PokeStatData = {
     id: number;
     name: string;
     types: PokeType[];
@@ -12,11 +13,19 @@ export type PokeData = {
     speed: number;
 };
 
-const pokes: Map<number, PokeData> = new Map();
+export type PokeData = {
+    base: PokeStatData;
+    dv: PokeDeterminantValue;
+    name: string;
+    level: number;
+    moves: MoveData[];
+};
+
+const pokes: Map<number, PokeStatData> = new Map();
 
 export async function loadPokes(): Promise<void> {
     const response = await fetch("/api/pokes.json");
-    const json = await response.json() as PokeData[];
+    const json = await response.json() as PokeStatData[];
 
     json.forEach(poke => {
         pokes.set(poke.id, poke);
@@ -24,7 +33,7 @@ export async function loadPokes(): Promise<void> {
     console.log("load pokes", pokes);
 }
 
-export function getPoke(id: number): PokeData {
+export function getPokeStat(id: number): PokeStatData {
     const poke = pokes.get(id);
     if (!poke) {
         throw new Error("poke id: " + id + " does not found.");
