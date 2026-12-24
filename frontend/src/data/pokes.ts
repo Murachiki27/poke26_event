@@ -16,7 +16,7 @@ export type PokeStatData = {
 export type PokeData = {
     base: PokeStatData;
     dv: PokeDeterminantValue;
-    name: string;
+    name?: string;
     level: number;
     moves: MoveData[];
 };

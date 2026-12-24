@@ -11,9 +11,9 @@ import { drawTextUI, drawWindowUI } from "../graphics/ui";
 import { getUserName } from "../sys/userdata";
 import { scaledSprite, sprite, type SpriteBuffer } from "../data/sprite";
 import type { Result } from "../sys/battle/events";
-import { createProcessor, type ProcessType } from "../sys/process/common";
+import { createProcessor, type OnceProcessType, type ProcessType } from "../sys/process/common";
 import { when } from "../util/pattern";
-import { SpriteWithStatus, type BattleParams } from "../graphics/battle/battle";
+import { SpriteWithStatus, type BattleParams, type PokeDrawData } from "../graphics/battle/battle";
 import animations from "./battle/animations";
 import { getMoveAnimation } from "./battle/animation/move_animations";
 import type { Processor } from "../sys/process/base";
@@ -23,6 +23,9 @@ import { clearMsgLines, isMsgVisible, nextMsgOrSpeedFast, setMsgPos, setMsgVisib
 import { audioOptions } from "../data/audios";
 import { playMusic } from "../audio/audio";
 import { getMove } from "../data/moves";
+import { getBattleNpcData } from "../data/battle_npcs";
+import { getPokeStat } from "../data/pokes";
+import type { PokeStatusType } from "../sys/battle/entity";
 
 
 const sheet = getSpriteSheet('effect');
@@ -73,11 +76,69 @@ class BattleScene extends Scene {
         this.params = {
             player: new SpriteWithStatus({ name: '', spriteId: '', flags: [] }),
             trainer: new SpriteWithStatus({ name: '', spriteId: '', flags: [] }),
-            ownPoke: new SpriteWithStatus({ name: '', level: 1, hp: 1, max_hp: 1, status: '' }),
-            enemyPoke: new SpriteWithStatus({ name: '', level: 1, hp: 1, max_hp: 1, status: '' })
+            ownPoke: new SpriteWithStatus({ name: '', level: 1, hp: 1, max_hp: 1, status: 'none' }),
+            enemyPoke: new SpriteWithStatus({ name: '', level: 1, hp: 1, max_hp: 1, status: 'none' })
         };
 
-        this.system = new BattleControllerSingle((results) => this.handleResults(results));
+                        // users: [
+                        //     {
+                        //         title: "ポケモントレーナ",
+                        //         name: "リーフ",
+                        //         sprite: "girl",
+                        //         ctrl_id: 1,
+                        //         flags: ["alive", "alive", "alive"],
+                        //         poke: {
+                        //             poke_id: 94,
+                        //             name: "ゲンガー",
+                        //             level: 50,
+                        //             hp: 250,
+                        //             max_hp: 250,
+                        //             active: true,
+                        //             status: "none",
+                        //         }
+                        //     },
+                        //     {
+                        //         title: "ポケモントレーナ",
+                        //         name: "レッド",
+                        //         sprite: "boy",
+                        //         ctrl_id: 2,
+                        //         flags: ["alive", "alive", "alive"],
+                        //         poke: {
+                        //             poke_id: 25,
+                        //             name: "ピカチュウ",
+                        //             level: 50,
+                        //             hp: 120,
+                        //             max_hp: 120,
+                        //             active: true,
+                        //             status: "none",
+                        //         }
+        //     },
+        
+        const name = getUserName();
+        const sprite = "boy";
+        const pokes = [
+            {
+                base: getPokeStat(25),
+                dv: {
+                    hp: 6,
+                    attack: 11,
+                    defense: 6,
+                    sp_attack: 5,
+                    sp_defense: 4,
+                    speed: 12
+                },
+                level: 50,
+                moves: [
+                    getMove(63),
+                    getMove(84),
+                    getMove(86),
+                    getMove(33),
+                ]
+            }
+        ];
+        const enemy = getBattleNpcData("leaf");
+
+        this.system = new BattleControllerSingle((results) => this.handleResults(results), name, sprite, pokes, enemy);
         this.ctrlId = this.system.getControllerId();
 
 
@@ -129,11 +190,19 @@ class BattleScene extends Scene {
         if (this.params.trainer.showStatus) {
 
         } else if (this.params.enemyPoke.showStatus) {
-
+            drawTextUI(screen, this.params.enemyPoke.status.name, 3, 1);
+            drawTextUI(screen, this.params.enemyPoke.status.hp + "/" + this.params.enemyPoke.status.max_hp, 3, 2);
+            if (this.params.enemyPoke.status.status !== "none") {
+                drawTextUI(screen, this.getStatus(this.params.enemyPoke.status.status), 3, 3);
+            }
         }
 
         if (this.params.ownPoke.showStatus) {
-
+            drawTextUI(screen, this.params.ownPoke.status.name, 12, 8);
+            drawTextUI(screen, this.params.ownPoke.status.hp + "/" + this.params.ownPoke.status.max_hp, 12, 9);
+            if (this.params.ownPoke.status.status !== "none") {
+                drawTextUI(screen, this.getStatus(this.params.ownPoke.status.status), 12, 10);
+            }
         } else if (this.params.player.showStatus) {
 
         }
@@ -211,7 +280,7 @@ class BattleScene extends Scene {
         if (!this.processor?.isProcessing()) {
             this.system.action({
                 type: "move",
-                index: 0,
+                index: Math.trunc(Math.random() * 3),
             });
         }
         nextMsgOrSpeedFast();
@@ -249,58 +318,102 @@ class BattleScene extends Scene {
                     this.params.trainer.status.name = e.name;
                     return animations.makeStartProcesses(this.params, p.sprite, p.flags, p.poke, e.title, e.sprite, e.flags, e.poke);
                 })
-                .is('change', (item) =>
-                    item.users.sort((a, b) => {
-                        if (a.ctrl_id === this.ctrlId) return -1;
-                        if (b.ctrl_id === this.ctrlId) return 1;
-                        return 0;
-                    }).flatMap(user => {
-                        const isOwn = this.ctrlId === user.ctrl_id;
-                        return isOwn ? animations.makeChangeOwnProcesses(this.params, user.poke) : animations.makeChangeEnemyProcesses(this.params, user.poke);
-                    })
-                )
                 .is('action', (item) => {
                     return item.actions.flatMap(action => {
-                        const ctrlId = action.ctrl_id;
-                        const isOwn = this.ctrlId === ctrlId;
-                        const mainUser = isOwn ? this.params.player : this.params.trainer;
-                        const mainPoke = isOwn ? this.params.ownPoke : this.params.enemyPoke;
-                        const pokeName = (isOwn ? '' : 'あいての ') + mainPoke.status.name;
-
                         return when(action, 'type')
                             .is("move", (_item) => {
+                                const ctrlId = _item.ctrl_id;
+                                const isOwn = this.ctrlId === ctrlId;
+                                const mainUser = isOwn ? this.params.player : this.params.trainer;
+                                const mainPoke = isOwn ? this.params.ownPoke : this.params.enemyPoke;
+                                const pokeName = (isOwn ? '' : 'あいての ') + mainPoke.status.name;
                                 const move = getMove(_item.move_id);
 
                                 let r: ProcessType[] = [];
                                 r.push(animations.message("done", `${pokeName}の`, `${move.name}!`));
-                                r.push(..._item.results.flatMap(res =>
-                                    when(res, 'type')
-                                        .is("damage", r => [
-                                            ...getMoveAnimation(_item.move_id, !isOwn),
-                                        ])
+                                r.push(..._item.results.flatMap(res => {
+                                    return when(res, 'type')
+                                        .is("damage", r => {
+                                            const targetPoke = this.getPoke(r.ctrl_id);
+                                            return [
+                                                ...getMoveAnimation(_item.move_id, !isOwn),
+                                                animations.once(() => {
+                                                    targetPoke.hp -= r.amount;
+                                                    targetPoke.hp = Math.max(0, targetPoke.hp);
+                                                }),
+                                            ];
+                                        })
                                         .is("heal", r => [])
-                                        .is("no_damage", r => [animations.message("prompt", "No damage dealt")])
-                                        .is("miss", r => [animations.message("prompt", "Missed!")])
-                                        .is("no_sleep", r => [])
-                                        .is("status", r => [])
+                                        .is("no_damage", r => [
+                                            animations.message("prompt", "…しかし " + this.getPoke(r.ctrl_id).name + "には", "こうかが ないみたいだ")
+                                        ])
+                                        .is("miss", r => [animations.message("prompt", "…しかし はずれてしまった!")])
+                                        .is("no_sleep", r => [
+                                            animations.message("prompt", "…しかし " + this.getPoke(r.ctrl_id).name + " は", "ねむっていない!")
+                                        ])
+                                        .is("status", r => {
+                                            let msg = "";
+                                            switch (r.status) {
+                                                case "sleep":
+                                                    msg = this.getPoke(r.ctrl_id).name + "は ねむってしまった!";
+                                                    break;
+                                                case "paralysis":
+                                                    msg = this.getPoke(r.ctrl_id).name + "は", "わざが でにくくなった!";
+                                                    break;
+                                                default:
+                                                    msg = this.getPoke(r.ctrl_id).name + "は " + r.status;
+                                            }
+                                            return [
+                                                animations.message("prompt", msg),
+                                                animations.once(() => this.getPoke(r.ctrl_id).status = r.status)
+                                            ];
+                                        })
                                         .else()
-                                ));
+                                }));
                                 return r;
                             })
-                            .is('move_skip', (_item) =>
-                                when(_item, 'cause')
-                                    .is('paralysis', () => [animations.message("prompt", "Paralyzed!")])
-                                    .is('sleep', () => [animations.message("prompt", "Asleep!")])
+                            .is('move_skip', (_item) => {
+                                const ctrlId = _item.ctrl_id;
+                                const isOwn = this.ctrlId === ctrlId;
+                                const mainPoke = isOwn ? this.params.ownPoke : this.params.enemyPoke;
+                                const pokeName = (isOwn ? '' : 'あいての ') + mainPoke.status.name;
+
+                                return when(_item, 'cause')
+                                    .is('paralysis', () => [animations.message("prompt", `${pokeName}は`, "しびれていて うごけない!")])
+                                    .is('sleep', () => [
+                                        animations.message("prompt", `${pokeName}は ねむっている!`)
+                                    ])
+                                    .is('get_up', () => [
+                                        animations.message("prompt", `${pokeName}は めをさました!`),
+                                        animations.once(() => this.getPoke(_item.ctrl_id).status = "none")
+                                    ])
                                     .else((c) => [animations.message("prompt", "Move skipped as " + c.cause)])
+                            })
+                            .is('change', (_item) =>
+                                _item.users.sort((a, b) => {
+                                    if (a.ctrl_id === this.ctrlId) return -1;
+                                    if (b.ctrl_id === this.ctrlId) return 1;
+                                    return 0;
+                                }).flatMap(user => {
+                                    const isOwn = this.ctrlId === user.ctrl_id;
+                                    return isOwn ? animations.makeChangeOwnProcesses(this.params, user.poke) : animations.makeChangeEnemyProcesses(this.params, user.poke);
+                                })
                             )
+                            .is('panic', (_item) => {
+                                return [animations.message("prompt", "Panicked!")];
+                            })
                             .else();
                     });
                 })
-                .is('post', (item) => {
+                .is('post_action', (item) => {
                     return [] as ProcessType[];
                 })
-                .is('switch', (item) => {
-                    return [] as ProcessType[];
+                .is('need_change', (_item) => {
+                    return [animations.message("prompt", "Need to change Pokémon!")];
+                })
+                .is('request_change', (_item) => {
+                    return [animations.message("prompt", "Requesting to change Pokémon!")];
+                
                 })
                 .is("end", () => {
                     return [
@@ -315,6 +428,11 @@ class BattleScene extends Scene {
                 .is('ready', (item) => {
                     return [] as ProcessType[];
                 })
+                .is('game', (_item) => {
+                    return [
+                        animations.message("prompt", _item.win_id + "の しょうり!")
+                    ] as ProcessType[];
+                })
                 .else();
             processes.push(...ps);
         }
@@ -325,12 +443,26 @@ class BattleScene extends Scene {
         this.processor.start();
     }
 
-        private getOwn<T extends { ctrl_id: number }>(sides: [T, T]): T {
+    private getOwn<T extends { ctrl_id: number }>(sides: [T, T]): T {
         return sides.find(side => side.ctrl_id === this.ctrlId)!;
     }
 
     private getEnemy<T extends { ctrl_id: number }>(sides: [T, T]): T {
         return sides.find(side => side.ctrl_id !== this.ctrlId)!;
+    }
+
+    private getPoke(ctrlId: number): PokeDrawData {
+        return (this.ctrlId === ctrlId ? this.params.ownPoke : this.params.enemyPoke).status;
+    }
+
+    private getStatus(status: PokeStatusType): string {
+        return when(status)
+            .is("burn", () => "やけど")
+            .is("freeze", () => "こおり")
+            .is("paralysis", () => "まひ")
+            .is("poison", () => "どく")
+            .is("sleep", () => "ねむり")
+            .else(() => "");
     }
 }
 

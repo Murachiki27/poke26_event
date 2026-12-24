@@ -173,12 +173,12 @@ function makeSummonOwn(params: BattleParams, poke: PokeDataResponse): ProcessTyp
             params.ownPoke.sprite.x = 1;
             params.ownPoke.sprite.y = 5;
             params.ownPoke.sprite.setSprite(spr);
-            params.ownPoke.showStatus = true;
         }),
         af.wait(3),
         effects.poof(40, 88),
         af.scaler(params.ownPoke.sprite),
         af.howl(getSfxCry(poke.poke_id as AudioCryType)),
+        af.once(() => params.ownPoke.showStatus = true),
     ];
 }
 
@@ -199,10 +199,10 @@ function makeSummonEnemy(params: BattleParams, poke: PokeDataResponse): ProcessT
             params.enemyPoke.sprite.x = 12;
             params.enemyPoke.sprite.y = 0;
             params.enemyPoke.sprite.setSprite(spr);
-            params.enemyPoke.showStatus = true;
         }),
         af.scaler(params.enemyPoke.sprite),
         af.howl(getSfxCry(poke.poke_id as AudioCryType)),
+        af.once(() => params.enemyPoke.showStatus = true),
     ];
 }
 

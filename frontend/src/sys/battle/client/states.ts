@@ -1,7 +1,7 @@
 import type { MoveData } from "../../../data/moves";
 import type { PokeData, PokeStatData } from "../../../data/pokes";
 import type { PokeDeterminantValue, PokeStatKeyType, PokeStatusType, PokeType } from "../entity";
-
+import type { CtrlId } from "../events";
 
 export class MoveState {
     readonly base: MoveData;
@@ -24,7 +24,7 @@ export class PokeState {
     readonly dv: PokeDeterminantValue;
     readonly name: string;
     readonly level: number;
-    private moves: MoveState[];
+    readonly moves: MoveState[];
 
     readonly maxHp: number;
     private _hp: number;
@@ -37,7 +37,7 @@ export class PokeState {
     constructor(data: PokeData) {
         this.base = data.base;
         this.dv = data.dv;
-        this.name = data.name;
+        this.name = data.name ?? data.base.name;
         this.level = data.level;
         this.moves = data.moves.map(move => new MoveState(move));
 
@@ -100,8 +100,17 @@ export class PokeState {
             this.sleepCount = Math.floor(Math.random() * 3) + 1;
         }
     }
-}
 
+    isSleeping(): boolean {
+        return this.sleepCount > 0;
+    }
+    
+    decSleepCount(): void {
+        if (this.sleepCount > 0) {
+            this.sleepCount--;
+        }
+    }
+}
 
 export type RankKeyType = 'attack' | 'defense' | 'sp_attack' | 'sp_defense' | 'speed' | 'critical' | 'attack_per' | 'defense_per';
 export class RankState {
@@ -118,24 +127,39 @@ export class RankState {
     parameter(key: RankKeyType): number {
         return this[key];
     }
+    
+    apply(key: RankKeyType, value: number): void {
+        this[key] += value;
+        this[key] = Math.max(-6, Math.min(6, this[key]));
+    }
 }
 
 export class UserBattleFieldState {
-    readonly ctrlId: number;
+    readonly ctrlId: CtrlId;
     readonly name: string;
+    readonly title: string | null;
+    readonly sprite: string;
     readonly pokes: PokeState[];
 
     private index: number;
     private _rank: RankState;
     private panic: boolean;
+    private moveRecoil: number;
 
-    constructor(ctrlId: number, name: string, pokes: PokeState[]) {
+    constructor(ctrlId: CtrlId, name: string, title: string | null, sprite: string, pokes: PokeState[]) {
         this.ctrlId = ctrlId;
         this.name = name;
+        this.title = title;
+        this.sprite = sprite;
         this.pokes = pokes;
         this._rank = new RankState();
         this.index = 0;
         this.panic = false;
+        this.moveRecoil = 0;
+    }
+
+    isPlayer(): boolean {
+        return this.ctrlId === 1;
     }
 
     get rank(): RankState {
@@ -146,9 +170,44 @@ export class UserBattleFieldState {
         return this.pokes[this.index];
     }
 
+    pokeCount(): number {
+        return this.pokes.length;
+    }
+
     set(index: number): void {
         this.index = index;
         this._rank = new RankState();
         this.panic = false;
+    }
+
+    setPokePanic(value: boolean): void {
+        this.panic = value;
+    }
+
+    isPokePanic(): boolean {
+        return this.panic;
+    }
+
+    setMoveRecoil(turns: number): void {
+        this.moveRecoil = turns;
+    }
+
+    decMoveRecoil(): void {
+        if (this.moveRecoil > 0) {
+            this.moveRecoil--;
+        }
+    }
+
+    isMoveRecoil(): boolean {
+        return this.moveRecoil > 0;
+    }
+
+    isLose(): boolean {
+        for (const poke of this.pokes) {
+            if (poke.isActive()) {
+                return false;
+            }
+        }
+        return true;
     }
 }

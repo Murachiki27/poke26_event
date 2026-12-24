@@ -1,29 +1,23 @@
 import type { PokeBattleData } from "./entity";
-import type { BattleCommand, RequestCommand, Result } from "./events";
+import type { BattleCommand, CtrlId, RequestCommand, Result } from "./events";
+
+export type CommandHandler = (results: Result[]) => void;
 
 export abstract class BattleController {
-    readonly callback: (results: Result[]) => void;
-    constructor(callback: (results: Result[]) => void) {
+
+    readonly callback: CommandHandler;
+
+    constructor(callback: CommandHandler) {
         this.callback = callback;
     }
 
-    entry(pokes: PokeBattleData[]): void {
-        this.send({ type: 'entry', pokes });
-    }
-
-    getControllerId(): number {
-        return 2;
-    }
+    abstract getControllerId(): CtrlId;
 
     start(): void {
-        this.send({ type: 'ready' });
     }
 
     action(command: BattleCommand): void {
-        this.send(command);
-    }
-
-    protected send(command: RequestCommand): void {
     }
 }
+
 

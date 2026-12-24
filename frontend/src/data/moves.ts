@@ -1,6 +1,16 @@
 import type { PokeStatusType, PokeType } from "../sys/battle/entity";
 
-type MoveActionDamageBase = {
+export type MADAfterUnableAct = {
+    type: "unable_act";
+    turns: number;
+};
+export type MADAfterSelfHarm = {
+    type: "self_harm";
+    amount: number;
+};
+export type MADAfterType = MADAfterUnableAct | MADAfterSelfHarm;
+
+export type MoveActionDamageBase = {
     when?: { status: PokeStatusType };
     with?: { status: PokeStatusType, chance: number };
 };
@@ -8,6 +18,7 @@ export type MoveActionDamageType = MoveActionDamageBase & {
     type: "damage";
     power: number;
     special: boolean;
+    after?: MADAfterType;
 };
 export type MoveActionDamageFunctionType = MoveActionDamageBase & {
     type: "damage_function";
@@ -17,7 +28,24 @@ export type MoveActionStatusType = {
     type: "status";
     status: PokeStatusType;
 };
-export type MoveActionType = MoveActionDamageType | MoveActionDamageFunctionType | MoveActionStatusType;
+export type MoveActionRankType = {
+    type: "rank";
+    rank: {
+        attack?: number;
+        defense?: number;
+        sp_attack?: number;
+        sp_defense?: number;
+        speed?: number;
+        attack_per?: number;
+        defense_per?: number;
+        critical?: number;
+    }
+};
+export type MoveActionPanicType = {
+    type: "panic";
+};
+export type MoveActionType = MoveActionDamageType | MoveActionDamageFunctionType
+                | MoveActionStatusType | MoveActionRankType | MoveActionPanicType;
 
 
 export type MoveData = {

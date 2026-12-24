@@ -1,5 +1,5 @@
 import { EMPTY_SPRITE, type SpriteBuffer } from "../../data/sprite";
-import type { PokeFlag } from "../../sys/battle/entity";
+import type { PokeFlag, PokeStatusType } from "../../sys/battle/entity";
 import type { Screen } from "../screen";
 
 export type PokeDrawData = {
@@ -7,7 +7,7 @@ export type PokeDrawData = {
     level: number;
     hp: number;
     max_hp: number;
-    status: string;
+    status: PokeStatusType;
 };
 
 export type UserDrawData = {

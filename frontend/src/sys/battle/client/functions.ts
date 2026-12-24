@@ -2,17 +2,77 @@ import type { DamageEffectiveMap } from "../../../data/damage_effectives";
 import type { MoveActionDamageFunctionType, MoveActionDamageType, MoveData } from "../../../data/moves";
 import { when } from "../../../util/pattern";
 import type { DamageEffectiveType, PokeStatusType, PokeType } from "../entity";
-import type { MARDamage, MARHeal, MARMiss, MARNoDamage, MARNoSleep, MARStatus, MARUnknown, MoveActionResult, MoveEvent, MoveSkipEvent, UserPokeInfo } from "../events";
+import type { ActionEventType, ActionResult, ChangeEvent, EndResult, GameResult, InitResult, InitUser, MARDamage, MARHeal, MARMiss, MARNoDamage, MARNoSleep, MARPanic, MARRank, MARStatus, MARUnknown, MoveActionResult, MoveEvent, MoveSkipEvent, NeedChangeResult, PanicEvent, PMARDamage, PostActionEventType, PostActionResult, ReadyResult, RequestChangeResult, UserPokeInfo } from "../events";
 import type { PokeState, RankKeyType, RankState } from "./states";
 
-export type DamageResult = {
+type DamageResult = {
     damage: number;
     effective: 'normal' | 'super' | 'not_very';
     critical: boolean;
 };
-export class DamageFunction {
-    private static effectiveMap: DamageEffectiveMap;
 
+const effectiveMap: DamageEffectiveMap = {
+    normal: {
+        rock: 0.5,
+        ghost: 0,
+    },
+    fire: {
+        fire: 0.5, water: 0.5, grass: 2, ice: 2,
+        bug: 2, rock: 0.5, dragon: 0.5,
+    },
+    water: {
+        fire: 2, water: 0.5, grass: 0.5, ground: 2,
+        rock: 2, dragon: 0.5,
+    },
+    electric: {
+        water: 2, electric: 0.5, grass: 0.5, ground: 0,
+        flying: 2, dragon: 0.5,
+    },
+    grass: {
+        fire: 0.5, water: 2, grass: 0.5, poison: 0.5,
+        ground: 2, flying: 0.5, bug: 0.5, rock: 2,
+        dragon: 0.5,
+    },
+    ice: {
+        fire: 0.5, water: 0.5, grass: 2, ice: 0.5,
+        ground: 2, flying: 2, dragon: 2,
+    },
+    fighting: {
+        normal: 2, ice: 2, poison: 0.5, flying: 0.5,
+        psychic: 0.5, bug: 0.5, rock: 2, ghost: 0,
+    },
+    poison: {
+        grass: 2, poison: 0.5, ground: 0.5, rock: 0.5,
+        ghost: 0.5,
+    },
+    ground: {
+        fire: 2, electric: 2, grass: 0.5, poison: 2,
+        flying: 0, bug: 0.5, rock: 2,
+    },
+    flying: {
+        electric: 0.5, grass: 2, fighting: 2, bug: 2,
+        rock: 0.5,
+    },
+    psychic: {
+        fighting: 2, poison: 2, psychic: 0.5,
+    },
+    bug: {
+        fire: 0.5, grass: 2, fighting: 0.5, poison: 0.5,
+        flying: 0.5, psychic: 2, ghost: 0.5,
+    },
+    rock: {
+        fire: 2, ice: 2, fighting: 0.5, ground: 0.5,
+        flying: 2, bug: 2,
+    },
+    ghost: {
+        normal: 0, psychic: 2, ghost: 2,
+    },
+    dragon: {
+        dragon: 2,
+    },
+};
+
+export class DamageFunction {
     public static calc(
         attacker: PokeState,
         attackerRank: RankState,
@@ -56,17 +116,7 @@ export class DamageFunction {
                     .is(2, () => 2)
                     .else(() => 1);
         const crit = Math.floor(Math.random() * c) + 1 === 1;
-        const is_sp = action.special;
-        const atk = this.calcAttackParam(attacker, is_sp, crit, attackerRank);
-        const def = this.calcDefenseParam(target, is_sp, crit, targetRank);
-        let dmg = Math.trunc(2 * attacker.level / 5 + 2);
-        dmg = Math.trunc(dmg * action.power * atk / def);
-        dmg = Math.trunc(dmg / 50) + 2;
-        if (crit) {
-            dmg = Math.trunc(dmg * 1.5);
-        }
-        const randomPer = Math.floor(Math.random() * 16) + 85;
-        dmg = Math.trunc(dmg * randomPer / 100);
+        let dmg = this.calcDamageOnly(attacker, attackerRank, target, targetRank, action, crit, true);
         dmg = attacker.types().includes(moveType) ? Math.trunc(dmg * 1.5) : dmg;
         const typeMul = this.typeMultiplier(moveType, target.types());
         dmg = Math.trunc(dmg * typeMul);
@@ -77,12 +127,35 @@ export class DamageFunction {
         };
     }
 
+    public static calcDamageOnly(
+        attacker: PokeState,
+        attackerRank: RankState,
+        target: PokeState,
+        targetRank: RankState,
+        action: MoveActionDamageType,
+        crit: boolean,
+        statusDown: boolean
+    ): number {
+        const is_sp = action.special;
+        let atk = this.calcAttackParam(attacker, is_sp, crit, attackerRank);
+        if (statusDown && attacker.status === "burn") {
+            atk = Math.trunc(atk / 2);
+        }
+        const def = this.calcDefenseParam(target, is_sp, crit, targetRank);
+        let dmg = Math.trunc(2 * attacker.level / 5 + 2);
+        dmg = Math.trunc(dmg * action.power * atk / def);
+        dmg = Math.trunc(dmg / 50) + 2;
+        if (crit) {
+            dmg = Math.trunc(dmg * 1.5);
+        }
+        const randomPer = Math.floor(Math.random() * 16) + 85;
+        dmg = Math.trunc(dmg * randomPer / 100);
+        return dmg;
+    }
+
     private static calcAttackParam(poke: PokeState, sp: boolean, crit: boolean, rank: RankState): number {
         const v0 = poke.parameter(sp ? 'sp_attack' : 'attack');
         let v = this.calcRank(rank, v0, sp ? 'sp_attack' : 'attack', crit);
-        if (poke.status === "burn") {
-            v = Math.trunc(v / 2);
-        }
         return v;
     }
 
@@ -111,14 +184,28 @@ export class DamageFunction {
     private static typeMultiplier(moveType: PokeType, targetTypes: PokeType[]): number {
         let multiplier = 1;
         for (const targetType of targetTypes) {
-            const m = this.effectiveMap[moveType]?.[targetType] ?? 1;
+            const m = effectiveMap[moveType]?.[targetType] ?? 1;
             multiplier *= m;
         }
         return multiplier;
     }
 
     static calcAccuracy(move: MoveData, attakerRank: RankState, targetRank: RankState): number {
-        return 0;
+        const rank = attakerRank.parameter('attack_per') - targetRank.parameter('defense_per');
+        if (rank >= 0) {
+            return Math.trunc(move.accuracy * (3 + rank) / 3);
+        } else {
+            return Math.trunc(move.accuracy * 3 / (3 - rank));
+        }
+    }
+
+    static calcSpeed(poke: PokeState, rank: RankState): number {
+        const v0 = poke.parameter('speed');
+        let v = this.calcRank(rank, v0, 'speed');
+        if (poke.status === "paralysis") {
+            v = Math.trunc(v / 2);
+        }
+        return v;
     }
 }
 
@@ -166,17 +253,40 @@ export class ResultFunction {
         }
     }
 
-    static moveActionStatus(ctrlId: number, monster: string, status: PokeStatusType): MARStatus {
+    static moveActionStatus(ctrlId: number, status: PokeStatusType): MARStatus {
         return {
             type: "status",
             ctrl_id: ctrlId,
             status: status,
         }
     }
+    static moveActionRank(ctrlId: number, rank: Partial<Record<RankKeyType, number>>): MARRank {
+        return {
+            type: "rank",
+            ctrl_id: ctrlId,
+            rank: rank,
+        };
+    }
+
+    static moveActionPanic(ctrlId: number): MARPanic {
+        return {
+            type: "panic",
+            ctrl_id: ctrlId,
+        }
+    }
 
     static moveActionUnknown(): MARUnknown {
         return {
             type: 'unknown',
+        };
+    }
+
+    static postMoveActionDamage(ctrlId: number, amount: number, cause: "poison" | "burn"): PMARDamage {
+        return {
+            type: "damage",
+            ctrl_id: ctrlId,
+            amount: amount,
+            cause: cause,
         };
     }
 
@@ -195,7 +305,7 @@ export class ResultFunction {
         }
     }
 
-    static eventMoveSkip(ctrlId: number, cause: "paralysis" | "freeze" | "sleep" | "get_up"): MoveSkipEvent {
+    static eventMoveSkip(ctrlId: number, cause: "paralysis" | "freeze" | "sleep" | "get_up" | "move_recoil"): MoveSkipEvent {
         return {
             type: "move_skip",
             ctrl_id: ctrlId,
@@ -211,6 +321,85 @@ export class ResultFunction {
             results: results,
         };
     }
+
+    static eventPanic(ctrlId: number, damage?: number): PanicEvent {
+        return {
+            type: "panic",
+            ctrl_id: ctrlId,
+            damage,
+        };
+    }
+
+    static eventChange(users: UserPokeInfo[]): ChangeEvent {
+        return {
+            type: "change",
+            users: users,
+        };
+    }
+
+    static initUser(name: string, title: string | null, sprite: string, userPokeInfo: UserPokeInfo): InitUser {
+        return {
+            ...userPokeInfo,
+            name: name,
+            title: title ?? undefined,
+            sprite: sprite,
+            flags: [],
+        };
+    }
+
+    static init(u1: InitUser, u2: InitUser): InitResult {
+        return {
+            type: "init",
+            users: [u1, u2],
+        };
+    }
+
+    static ready(): ReadyResult {
+        return {
+            type: "ready",
+        };
+    }
+
+    static action(actions: ActionEventType[]): ActionResult {
+        return {
+            type: "action",
+            actions: actions,
+        };
+    }
+
+    static postAction(actions: PostActionEventType[]): PostActionResult {
+        return {
+            type: "post_action",
+            actions: actions,
+        };
+    }
+
+    static needChange(users: number[]): NeedChangeResult {
+        return {
+            type: "need_change",
+            users: users.map(user => ({ ctrl_id: user })),
+        };
+    }
+
+    static requestChange(next_poke_id: number): RequestChangeResult {
+        return {
+            type: "request_change",
+            next_poke_id,
+        };
+    }
+
+    static end(): EndResult {
+        return {
+            type: "end",
+        };
+    }
+
+    static game(winId: number): GameResult {
+        return {
+            type: "game",
+            win_id: winId,
+        };
+    }
 }
 
 export class RandomFunction {
@@ -218,4 +407,3 @@ export class RandomFunction {
         return Math.random() * 100 < percent;
     }
 }
-

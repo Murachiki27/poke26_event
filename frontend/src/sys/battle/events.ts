@@ -1,3 +1,4 @@
+import type { RankKeyType } from "./client/states";
 import type { DamageEffectiveType, PokeBattleData, PokeFlag, PokeStatusType } from "./entity";
 
 export type PokeDataResponse = {
@@ -6,7 +7,7 @@ export type PokeDataResponse = {
     level: number;
     hp: number;
     max_hp: number;
-    status: string;
+    status: PokeStatusType;
     active: boolean;
 };
 
@@ -41,10 +42,20 @@ export type MARNoSleep = {
     type: 'no_sleep';
     ctrl_id: number;
 };
+export type MARPanic = {
+    type: 'panic';
+    ctrl_id: number;
+};
+export type MARRank = {
+    type: 'rank';
+    ctrl_id: number;
+    rank: Partial<Record<RankKeyType, number>>;
+};
 export type MARUnknown = {
     type: 'unknown';
 };
-export type MoveActionResult = MARDamage | MARNoDamage | MARMiss | MARHeal | MARStatus | MARNoSleep | MARUnknown;
+export type MoveActionResult = MARDamage | MARNoDamage | MARMiss | MARHeal |
+                MARStatus | MARNoSleep | MARPanic | MARRank | MARUnknown;
 
 export type MoveEvent = {
     type: 'move';
@@ -55,17 +66,26 @@ export type MoveEvent = {
 export type MoveSkipEvent = {
     type: 'move_skip';
     ctrl_id: number;
-    cause: 'sleep' | 'paralysis' | 'freeze' | 'get_up';
+    cause: 'sleep' | 'paralysis' | 'freeze' | 'get_up' | 'move_recoil';
 };
-export type ActionEventType = MoveEvent | MoveSkipEvent;
+export type PanicEvent = {
+    type: 'panic';
+    ctrl_id: number;
+    damage?: number;
+};
+export type ChangeEvent = {
+    type: 'change';
+    users: UserPokeInfo[];
+};
+export type ActionEventType = MoveEvent | MoveSkipEvent | ChangeEvent | PanicEvent;
 
-export type PARDamage = {
+export type PMARDamage = {
     type: 'damage';
     ctrl_id: number;
     amount: number;
     cause: 'poison' | 'burn';
 };
-export type PostActionEventType = PARDamage;
+export type PostActionEventType = PMARDamage;
 
 export type UserPokeInfo = {
     ctrl_id: number;
@@ -85,16 +105,12 @@ export type InitResult = {
 export type ReadyResult = {
     type: 'ready';
 };
-export type ChangeEvent = {
-    type: 'change';
-    users: UserPokeInfo[];
-};
 export type ActionResult = {
     type: 'action';
     actions: ActionEventType[];
 };
 export type PostActionResult = {
-    type: 'post';
+    type: 'post_action';
     actions: PostActionEventType[];
 };
 export type NeedChangeResult = {
@@ -105,26 +121,41 @@ export type NeedChangeResult = {
 };
 export type RequestChangeResult = {
     type: 'request_change';
-    ctrl_id: number;
     next_poke_id: number;
-};
-export type SwitchResult = {
-    type: 'switch';
-    users: UserPokeInfo[];
 };
 export type EndResult = {
     type: 'end';
 };
+export type GameResult = {
+    type: 'game';
+    win_id: number;
+};
 
 export type Result =
-    InitResult | ReadyResult | ChangeEvent |
-    ActionResult | PostActionResult | NeedChangeResult | RequestChangeResult | SwitchResult |
-    EndResult;
+    InitResult | ReadyResult |
+    ActionResult | PostActionResult | NeedChangeResult | RequestChangeResult |
+    EndResult | GameResult;
 
+
+export type PokeStat = {
+    id: number;
+    poke_id: number;
+    level: number;
+    name: string;
+
+    hp_dv: number;
+    atk_dv: number;
+    def_dv: number;
+    spa_dv: number;
+    spd_dv: number;
+    spe_dv: number;
+
+    move_ids: number[];
+};
 
 type EntryCommand = {
     type: 'entry';
-    pokes: PokeBattleData[];
+    pokes: PokeStat[];
 };
 type ReadyCommand = {
     type: 'ready';
@@ -139,6 +170,8 @@ type ChangeCommand = {
 };
 type EscapeCommand = {
     type: 'escape';
+    index: -1;
 };
 export type RequestCommand = EntryCommand | ReadyCommand | BattleCommand;
 export type BattleCommand = MoveCommand | ChangeCommand | EscapeCommand;
+export type CtrlId = 1 | 2;

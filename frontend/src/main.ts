@@ -20,6 +20,7 @@ import { getSpritePaletteColor, getTilePaletteColor } from './graphics/palette.t
 import { renderMsg, updateMsg } from './sys/msg.ts';
 import { loadPokeSpriteUv } from './data/poke_sprite.ts';
 import { loadMoves } from './data/moves.ts';
+import { loadPokes } from './data/pokes.ts';
 
 // ---- 画面設定 (DMG: 160x144 / 4階調) -------------------------------
 
@@ -101,6 +102,7 @@ pushMsg();
 // }
 
 await loadMoves();
+await loadPokes();
 await loadSheets();
 await loadUserData();
 await loadPokeSpriteUv();
