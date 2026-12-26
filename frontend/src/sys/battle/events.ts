@@ -18,13 +18,11 @@ export type MARDamage = {
     is_critical: boolean;
     effective: DamageEffectiveType;
 };
-export type MARNoDamage = {
-    type: 'no_damage';
-    ctrl_id: number;
-};
+export type MARMissCauseType = 'evasion' | 'no_affect' | 'same_status' | 'miss' | 'no_sleep' | 'limit_rank';
 export type MARMiss = {
     type: 'miss';
     ctrl_id: number;
+    cause: MARMissCauseType;
 };
 export type MARHeal = {
     type: 'heal';
@@ -38,10 +36,6 @@ export type MARStatus = {
     ctrl_id: number;
     status: PokeStatusType;
 };
-export type MARNoSleep = {
-    type: 'no_sleep';
-    ctrl_id: number;
-};
 export type MARPanic = {
     type: 'panic';
     ctrl_id: number;
@@ -54,8 +48,8 @@ export type MARRank = {
 export type MARUnknown = {
     type: 'unknown';
 };
-export type MoveActionResult = MARDamage | MARNoDamage | MARMiss | MARHeal |
-                MARStatus | MARNoSleep | MARPanic | MARRank | MARUnknown;
+export type MoveActionResult = MARDamage | MARMiss | MARHeal |
+    MARStatus | MARPanic | MARRank | MARUnknown;
 
 export type MoveEvent = {
     type: 'move';

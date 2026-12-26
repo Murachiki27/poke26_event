@@ -2,8 +2,7 @@ import { getSpriteSheet } from "../data/sheet";
 import { TILE_PIXEL, type Screen } from "../graphics/screen";
 // import { renderAnimation, resetAnimation, setAnimation, updateAnimation } from "./battle/animator";
 // import { renderEffect, renderEffectCell } from "../graphics/battle/effect";
-import { registerScene, Scene } from "./scene";
-import { Animator } from "../graphics/animator";
+import { registerScene, Scene, setScene } from "./scene";
 // import { BattleSprite, UserState, type BattleParams } from "../graphics/animation_process";
 // import { dynamicAnimations, getAnimation, getAnimationKeys, type AnimationType } from "./battle/animations";
 import { UISelector } from "../sys/uibase";
@@ -21,7 +20,7 @@ import { BattleController } from "../sys/battle/battlesys";
 import { BattleControllerSingle } from "../sys/battle/client/battleclient";
 import { clearMsgLines, isMsgVisible, nextMsgOrSpeedFast, setMsgPos, setMsgVisible } from "../sys/msg";
 import { audioOptions } from "../data/audios";
-import { playMusic } from "../audio/audio";
+import { playMusic, stopMusic } from "../audio/audio";
 import { getMove } from "../data/moves";
 import { getBattleNpcData } from "../data/battle_npcs";
 import { getPokeStat } from "../data/pokes";
@@ -34,6 +33,19 @@ const sheetBattleBack = getSpriteSheet('battleBack');
 
 export const ID = "battle";
 
+let nextEncounterComplete: (() => void) | null = null;
+
+export function startEncounter(onComplete: () => void): void {
+    if (nextEncounterComplete !== null) {
+        throw new Error("A field encounter is already starting.");
+    }
+    nextEncounterComplete = onComplete;
+    try {
+        setScene(ID);
+    } finally {
+        nextEncounterComplete = null;
+    }
+}
 
 class BattleScene extends Scene {
 
@@ -46,6 +58,9 @@ class BattleScene extends Scene {
     private canControl: boolean = false;
     private nextState: number = 0;
     private waiting: boolean = false;
+    private readonly encounterBattle: boolean;
+    private onEncounterComplete: (() => void) | null;
+    private readonly onKeyPress = (event: KeyboardEvent): void => this.key(event);
 
     // private animator: Animator<BattleParams>;
     // private stateParams: BattleParams;
@@ -54,8 +69,10 @@ class BattleScene extends Scene {
     // private selectName: string = "";
     // private turnEnemy: boolean = false;
 
-    constructor() {
+    constructor(onEncounterComplete: (() => void) | null) {
         super();
+        this.onEncounterComplete = onEncounterComplete;
+        this.encounterBattle = onEncounterComplete !== null;
         // const names: AnimationType[] = getAnimationKeys();
         // this.animator = new Animator<BattleParams>();
         // this.stateParams = {
@@ -80,40 +97,40 @@ class BattleScene extends Scene {
             enemyPoke: new SpriteWithStatus({ name: '', level: 1, hp: 1, max_hp: 1, status: 'none' })
         };
 
-                        // users: [
-                        //     {
-                        //         title: "ポケモントレーナ",
-                        //         name: "リーフ",
-                        //         sprite: "girl",
-                        //         ctrl_id: 1,
-                        //         flags: ["alive", "alive", "alive"],
-                        //         poke: {
-                        //             poke_id: 94,
-                        //             name: "ゲンガー",
-                        //             level: 50,
-                        //             hp: 250,
-                        //             max_hp: 250,
-                        //             active: true,
-                        //             status: "none",
-                        //         }
-                        //     },
-                        //     {
-                        //         title: "ポケモントレーナ",
-                        //         name: "レッド",
-                        //         sprite: "boy",
-                        //         ctrl_id: 2,
-                        //         flags: ["alive", "alive", "alive"],
-                        //         poke: {
-                        //             poke_id: 25,
-                        //             name: "ピカチュウ",
-                        //             level: 50,
-                        //             hp: 120,
-                        //             max_hp: 120,
-                        //             active: true,
-                        //             status: "none",
-                        //         }
+        // users: [
+        //     {
+        //         title: "ポケモントレーナ",
+        //         name: "リーフ",
+        //         sprite: "girl",
+        //         ctrl_id: 1,
+        //         flags: ["alive", "alive", "alive"],
+        //         poke: {
+        //             poke_id: 94,
+        //             name: "ゲンガー",
+        //             level: 50,
+        //             hp: 250,
+        //             max_hp: 250,
+        //             active: true,
+        //             status: "none",
+        //         }
         //     },
-        
+        //     {
+        //         title: "ポケモントレーナ",
+        //         name: "レッド",
+        //         sprite: "boy",
+        //         ctrl_id: 2,
+        //         flags: ["alive", "alive", "alive"],
+        //         poke: {
+        //             poke_id: 25,
+        //             name: "ピカチュウ",
+        //             level: 50,
+        //             hp: 120,
+        //             max_hp: 120,
+        //             active: true,
+        //             status: "none",
+        //         }
+        //     },
+
         const name = getUserName();
         const sprite = "boy";
         const pokes = [
@@ -153,16 +170,20 @@ class BattleScene extends Scene {
         //     this.selector.reset();
         // });
 
-        addEventListener('keypress', ev => this.key(ev));
     }
 
     public onStart(): void {
         // setAnimation("はかいこうせん", 3, 15);
+        addEventListener("keypress", this.onKeyPress);
         playMusic(audioOptions.bgm.battle3);
         this.system.start();
     }
 
     public onEnd(): void {
+        removeEventListener("keypress", this.onKeyPress);
+        if (this.encounterBattle) {
+            stopMusic();
+        }
         setMsgVisible(false);
     }
 
@@ -218,7 +239,7 @@ class BattleScene extends Scene {
         // // screen.blitTileBuf(this.spriteOwn, 1, 5, 4, 1, 1, 1);
         // // screen.blitTileBufMatrixPick(this.spriteOwn, 1, 5, [0, 3, 6]);
         // // screen.blitTileBufMatrixPick(this.spriteOwn, 1, 5, [0, 1, 3, 5, 6]);
-        
+
         // // screen.blitCell(sheetOp.value, 12, 0, 7, 7, 0, 0);
         // // screen.blitCellScale(sheetBattleBack.value, 1, 5, 2, 0, 0, 4, 4);
 
@@ -287,6 +308,15 @@ class BattleScene extends Scene {
     }
 
     private key(ev: KeyboardEvent): void {
+        if (this.encounterBattle && ev.code === "Space") {
+            ev.preventDefault();
+            if (ev.repeat) return;
+            if (!this.processor?.isProcessing()) {
+                this.system.action({ type: "move", index: Math.trunc(Math.random() * 3) });
+            }
+            nextMsgOrSpeedFast();
+            return;
+        }
         if (ev.key === "r") {
             this.system.action({
                 type: "move",
@@ -344,13 +374,22 @@ class BattleScene extends Scene {
                                             ];
                                         })
                                         .is("heal", r => [])
-                                        .is("no_damage", r => [
-                                            animations.message("prompt", "…しかし " + this.getPoke(r.ctrl_id).name + "には", "こうかが ないみたいだ")
-                                        ])
-                                        .is("miss", r => [animations.message("prompt", "…しかし はずれてしまった!")])
-                                        .is("no_sleep", r => [
-                                            animations.message("prompt", "…しかし " + this.getPoke(r.ctrl_id).name + " は", "ねむっていない!")
-                                        ])
+                                        .is("miss", r => {
+                                            switch (r.cause) {
+                                                case "evasion":
+                                                    return [animations.message("prompt", "しかし はずれてしまった!")];
+                                                case "no_affect":
+                                                    return [animations.message("prompt", "こうかが ないようだ!")];
+                                                case "same_status":
+                                                    return [animations.message("prompt", this.getPoke(r.ctrl_id).name + "は すでに そのじょうたいだ")];
+                                                case "miss":
+                                                    return [animations.message("prompt", "しかし うまく きまらなかった!")];
+                                                case "no_sleep":
+                                                    return [animations.message("prompt", this.getPoke(r.ctrl_id).name + "は ねむっていない!")];
+                                                case "limit_rank":
+                                                    return [animations.message("prompt", this.getPoke(r.ctrl_id).name + "の ランクは", " これいじょう さがらない!")];
+                                            }
+                                        })
                                         .is("status", r => {
                                             let msg = "";
                                             switch (r.status) {
@@ -413,7 +452,7 @@ class BattleScene extends Scene {
                 })
                 .is('request_change', (_item) => {
                     return [animations.message("prompt", "Requesting to change Pokémon!")];
-                
+
                 })
                 .is("end", () => {
                     return [
@@ -438,6 +477,12 @@ class BattleScene extends Scene {
         }
         this.processor = createProcessor(processes);
         this.processor.onComplete(() => {
+            if (results.some(result => result.type === "game") && this.onEncounterComplete !== null) {
+                const onComplete = this.onEncounterComplete;
+                this.onEncounterComplete = null;
+                onComplete();
+                return;
+            }
             this.nextState = 1;
         });
         this.processor.start();
@@ -466,4 +511,4 @@ class BattleScene extends Scene {
     }
 }
 
-registerScene(ID, (screen) => new BattleScene());
+registerScene(ID, () => new BattleScene(nextEncounterComplete));

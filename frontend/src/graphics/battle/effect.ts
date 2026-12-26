@@ -25,7 +25,13 @@ const effectSprites = {
     poof1: { u: 4, v: 8, w: 2, h: 2 },
     poof2: { u: 8, v: 8, w: 2, h: 2 },
     poof3: { u: 12, v: 8, w: 2, h: 2 },
-    
+
+
+    spark: { u: 0, v: 0, w: 1, h: 1 },
+    circle1: { u: 0, v: 0, w: 1, h: 1 },
+    circle2: { u: 1, v: 0, w: 1, h: 1 },
+    circle3: { u: 2, v: 0, w: 1, h: 1 },
+
 } satisfies Record<string, Sprite>;
 
 export type EffectType = keyof typeof effectSprites;
@@ -39,4 +45,3 @@ export function renderEffectCell(screen: Screen, type: EffectType, tx: number, t
     const sprite = effectSprites[type];
     screen.blitCell(sheet.value, tx, ty, sprite.w, sprite.h, sprite.u, sprite.v, flip);
 }
-

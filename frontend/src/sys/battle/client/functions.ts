@@ -2,7 +2,7 @@ import type { DamageEffectiveMap } from "../../../data/damage_effectives";
 import type { MoveActionDamageFunctionType, MoveActionDamageType, MoveData } from "../../../data/moves";
 import { when } from "../../../util/pattern";
 import type { DamageEffectiveType, PokeStatusType, PokeType } from "../entity";
-import type { ActionEventType, ActionResult, ChangeEvent, EndResult, GameResult, InitResult, InitUser, MARDamage, MARHeal, MARMiss, MARNoDamage, MARNoSleep, MARPanic, MARRank, MARStatus, MARUnknown, MoveActionResult, MoveEvent, MoveSkipEvent, NeedChangeResult, PanicEvent, PMARDamage, PostActionEventType, PostActionResult, ReadyResult, RequestChangeResult, UserPokeInfo } from "../events";
+import type { ActionEventType, ActionResult, ChangeEvent, EndResult, GameResult, InitResult, InitUser, MARDamage, MARHeal, MARMiss, MARMissCauseType, MARPanic, MARRank, MARStatus, MARUnknown, MoveActionResult, MoveEvent, MoveSkipEvent, NeedChangeResult, PanicEvent, PMARDamage, PostActionEventType, PostActionResult, ReadyResult, RequestChangeResult, UserPokeInfo } from "../events";
 import type { PokeState, RankKeyType, RankState } from "./states";
 
 type DamageResult = {
@@ -111,10 +111,10 @@ export class DamageFunction {
         action: MoveActionDamageType,
     ): DamageResult {
         const c = when(attackerRank.parameter('critical'))
-                    .is(0, () => 24)
-                    .is(1, () => 8)
-                    .is(2, () => 2)
-                    .else(() => 1);
+            .is(0, () => 24)
+            .is(1, () => 8)
+            .is(2, () => 2)
+            .else(() => 1);
         const crit = Math.floor(Math.random() * c) + 1 === 1;
         let dmg = this.calcDamageOnly(attacker, attackerRank, target, targetRank, action, crit, true);
         dmg = attacker.types().includes(moveType) ? Math.trunc(dmg * 1.5) : dmg;
@@ -210,17 +210,11 @@ export class DamageFunction {
 }
 
 export class ResultFunction {
-    static moveActionNoSleep(ctrlId: number): MARNoSleep {
-        return {
-            type: "no_sleep",
-            ctrl_id: ctrlId,
-        };
-    }
-
-    static moveActionMiss(ctrlId: number): MARMiss {
+    static moveActionMiss(ctrlId: number, cause: MARMissCauseType): MARMiss {
         return {
             type: "miss",
             ctrl_id: ctrlId,
+            cause: cause,
         };
     }
 
@@ -233,13 +227,6 @@ export class ResultFunction {
             amount: amount,
             effective: effective,
             is_critical: is_critical,
-        };
-    }
-
-    static moveActionNoDamage(ctrlId: number): MARNoDamage {
-        return {
-            type: "no_damage",
-            ctrl_id: ctrlId,
         };
     }
 

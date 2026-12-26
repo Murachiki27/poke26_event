@@ -1,10 +1,6 @@
-// import af, { type BattleParams } from "../../graphics/animation_process";
-
 import af from "./animatefuncs";
 import effects from "./animation/effects";
-import type { ProcessFactory } from "../../graphics/animator";
-import { PALETTE_DARK, PALETTE_DEFAULT, setTilePalette } from "../../graphics/palette";
-import { getUserName } from "../../sys/userdata";
+import { setTilePalette } from "../../graphics/palette";
 import type { PokeDataResponse } from "../../sys/battle/events";
 import type { ProcessType } from "../../sys/process/common";
 import { scaledSprite, sprite } from "../../data/sprite";
@@ -13,17 +9,14 @@ import { getPokeSpriteBackUV, getPokeSpriteFrontUV } from "../../data/poke_sprit
 import type { BattleParams } from "../../graphics/battle/battle";
 import type { PokeFlag } from "../../sys/battle/entity";
 import { tileToPixel } from "../../graphics/screen";
-import { wait } from "../scene";
 import { getSfx, getSfxCry } from "../../audio/audio";
 import type { AudioCryType } from "../../data/audios";
 import { drawTextUI, drawWindowUI } from "../../graphics/ui";
 import { setMsgPos, setMsgVisible } from "../../sys/msg";
 
-const sheetOp = getSpriteSheet('OP');
 const sheetCharaGraphics = getSpriteSheet('charaGraphics');
 const sheetBattleFront = getSpriteSheet('battleFront');
 const sheetBattleBack = getSpriteSheet('battleBack');
-
 
 function makeStartProcesses(
     params: BattleParams, spriteType1: string, flags1: PokeFlag[], ownPoke: PokeDataResponse, title: string | undefined, spriteType2: string, flags2: PokeFlag[], enemyPoke: PokeDataResponse
@@ -214,4 +207,3 @@ export default {
     makeSummonOwn,
     makeSummonEnemy,
 };
-

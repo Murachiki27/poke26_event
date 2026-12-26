@@ -1,4 +1,3 @@
-import { createSpriteSheet } from "../io/asset";
 import { loadBinary } from "../io/sgb";
 import { DefferedConst } from "../util/ref";
 
@@ -33,6 +32,16 @@ export const SHEET_TYPE = {
         index: 5,
         path: 'assets/sheet/btlback.sgb',
     },
+    map01: {
+        index: 6,
+        path: 'assets/sheet/map/map01.sgb',
+        lazy: true,
+    },
+    sprite01: {
+        index: 7,
+        path: 'assets/sheet/sprite.sgb',
+        lazy: true,
+    },
 } as const;
 
 export type SheetType = keyof typeof SHEET_TYPE;
@@ -41,12 +50,37 @@ export const SHEET_WIDTH = 256;
 export const SHEET_HEIGHT = 256;
 
 const _binSheets: DefferedConst<Uint8Array>[] = Array(Object.keys(SHEET_TYPE).length).fill(null).map(() => new DefferedConst<Uint8Array>());
+const _sheetLoads = new Map<number, Promise<void>>();
+
+function loadSheetData(sheet: Sheet): Promise<void> {
+    const existing = _sheetLoads.get(sheet.index);
+    if (existing) {
+        return existing;
+    }
+
+    const loading = loadBinary(sheet.path)
+        .then(bin => {
+            _binSheets[sheet.index].value = bin;
+        })
+        .catch((error: unknown) => {
+            _sheetLoads.delete(sheet.index);
+            throw error;
+        });
+    _sheetLoads.set(sheet.index, loading);
+    return loading;
+}
 
 export async function loadSheets(): Promise<void> {
     for (const sheet of Object.values(SHEET_TYPE)) {
-        const bin = await loadBinary(sheet.path);
-        _binSheets[sheet.index].value = bin;
+        if ("lazy" in sheet && sheet.lazy) {
+            continue;
+        }
+        await loadSheetData(sheet);
     }
+}
+
+export function loadSheet(type: SheetType): Promise<void> {
+    return loadSheetData(SHEET_TYPE[type]);
 }
 
 export function getSpriteSheet(type: SheetType): DefferedConst<Uint8Array> {

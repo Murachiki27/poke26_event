@@ -45,7 +45,7 @@ export type MoveActionPanicType = {
     type: "panic";
 };
 export type MoveActionType = MoveActionDamageType | MoveActionDamageFunctionType
-                | MoveActionStatusType | MoveActionRankType | MoveActionPanicType;
+    | MoveActionStatusType | MoveActionRankType | MoveActionPanicType;
 
 
 export type MoveData = {
@@ -62,6 +62,9 @@ const moves: Map<number, MoveData> = new Map();
 
 export async function loadMoves(): Promise<void> {
     const response = await fetch("/api/moves.json");
+    if (!response.ok) {
+        throw new Error(`Failed to load moves: HTTP ${response.status}`);
+    }
     const json = await response.json() as MoveData[];
 
     json.forEach(move => {
@@ -77,4 +80,3 @@ export function getMove(id: number): MoveData {
     }
     return move;
 }
-

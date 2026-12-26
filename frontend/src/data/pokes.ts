@@ -25,6 +25,9 @@ const pokes: Map<number, PokeStatData> = new Map();
 
 export async function loadPokes(): Promise<void> {
     const response = await fetch("/api/pokes.json");
+    if (!response.ok) {
+        throw new Error(`Failed to load pokes: HTTP ${response.status}`);
+    }
     const json = await response.json() as PokeStatData[];
 
     json.forEach(poke => {

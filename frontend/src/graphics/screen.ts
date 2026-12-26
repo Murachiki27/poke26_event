@@ -1,8 +1,7 @@
 import { SHEET_WIDTH } from "../data/sheet.ts";
 import type { SpriteBuffer } from "../data/sprite.ts";
-import type {Sprite} from "../io/asset.ts";
+import type { Sprite } from "../io/asset.ts";
 import { Flip, FrameBuffer, type ColorMapper, type ColorValue, type FlipFlag } from "./framebuffer.ts";
-import { getTilePaletteColor } from "./palette.ts";
 
 export const TILE_PIXEL = 8;
 const PALLET = ['#e0f8d0', '#88c070', '#346856', '#081820'] as const;
@@ -71,7 +70,7 @@ export class Screen {
         if (!ctx) throw new Error('2D context unavailable');
         ctx.imageSmoothingEnabled = false;
         this.ctx = ctx;
-        
+
         this.frameData = ctx.createImageData(width, height);
         this.frameBuffer = new FrameBuffer(width, height);
         this.spriteBuffer = new FrameBuffer(width, height);
@@ -141,7 +140,11 @@ export class Screen {
 
     public blitImage(img: Uint8Array, x: number, y: number, w: number, h: number, u: number, v: number, flip: FlipFlag = Flip.NONE): void {
         this.spriteBuffer.blit(img, x, y, w, h, u, v, 1, SHEET_WIDTH, flip);
-    }    
+    }
+
+    public blitBackground(img: Uint8Array, x: number, y: number, w: number, h: number, u: number, v: number): void {
+        this.frameBuffer.blit(img, x, y, w, h, u, v, 1, SHEET_WIDTH);
+    }
 
     public blitCell(img: Uint8Array, tx: number, ty: number, tw: number, th: number, tu: number, tv: number, flip: FlipFlag = Flip.NONE): void {
         const x = tx * TILE_PIXEL, y = ty * TILE_PIXEL;
@@ -205,4 +208,3 @@ export class Screen {
         this.ctx.fillRect(x, y, w, h);
     }
 }
-

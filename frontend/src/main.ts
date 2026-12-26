@@ -135,9 +135,9 @@ function render(): void {
 
     // screen.drawSpriteTile(okido, 6, 4);
     renderMsgBox(screen);
-    renderMsg(screen);
     renderUI(screen);
     renderScene(screen);
+    renderMsg(screen);
 
 
     // effector.render();

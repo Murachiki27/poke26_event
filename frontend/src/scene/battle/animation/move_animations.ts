@@ -26,6 +26,15 @@ const animations: Record<number, (isEnemy: boolean) => ProcessType[]> = {
         af.flash(),
         af.palette(PALETTE_DEFAULT),
     ],
+    84: (isEnemy: boolean): ProcessType[] => [
+        
+    ],
+    85: (isEnemy: boolean): ProcessType[] => [
+        af.howl(getSfxBattle("85"), false),
+        ...effects.spark(isEnemy),
+        af.howl(getSfxBattle("85"), false),
+        ...effects.spark(isEnemy),
+    ],
     94: (isEnemy: boolean): ProcessType[] => [// サイコキネシス
         af.paletteWave(),
         af.screenWave(),

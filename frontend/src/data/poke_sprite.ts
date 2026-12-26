@@ -15,11 +15,14 @@ let spriteMap: BattleSpriteUVMap;
 
 export async function loadPokeSpriteUv(): Promise<void> {
     const response = await fetch(`${import.meta.env.BASE_URL}assets/data/battle_sprite_uv.json`);
+    if (!response.ok) {
+        throw new Error(`Failed to load battle sprite coordinates: HTTP ${response.status}`);
+    }
     spriteMap = await response.json() as BattleSpriteUVMap;
 }
 
 function get(pokeId: number, isBack: boolean): SpriteOffset {
-        if (!spriteMap) {
+    if (!spriteMap) {
         throw new Error("spriteMap is not initialized");
     }
     const sprite = spriteMap[pokeId];

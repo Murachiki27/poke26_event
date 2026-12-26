@@ -21,7 +21,7 @@ export const AUDIO = {
 };
 
 export class LoopHowl extends Howl {
-    constructor (data: LoopHowlOption) {
+    constructor(data: LoopHowlOption) {
         const params: HowlOptions = {
             src: data.src,
             preload: false,
@@ -37,27 +37,59 @@ export class LoopHowl extends Howl {
 
     playMusic(): void {
         this.play("start");
-        this.once('end', ()=> {
+        this.once('end', () => {
             this.play("loop");
         });
     }
 }
 
 
-let music: LoopHowl | null = null;
+let music: Howl | null = null;
+let musicRequested = false;
 let musicVol = 5;
 
 let howlCache: Map<string, Howl> = new Map();
 
 
-export function playMusic(opt: LoopHowlOption): void {
+function unloadMusic(): void {
+    musicRequested = false;
     if (music) {
         music.stop();
         music.unload();
+        music = null;
     }
-    music = new LoopHowl(opt);
-    music.volume(musicVol / 50);
-    music.playMusic();
+}
+
+export function playMusic(opt: LoopHowlOption): void {
+    unloadMusic();
+    const next = new LoopHowl(opt);
+    music = next;
+    musicRequested = true;
+    next.volume(musicVol / 50);
+    next.playMusic();
+}
+
+export function playLoopingMusic(opt: HowlOptions): void {
+    unloadMusic();
+    const next = new Howl({ ...opt, loop: true });
+    next.on("loaderror", (_id, error) => console.error("Failed to load music:", error));
+    let waitingForUnlock = false;
+    next.on("playerror", (_id, error) => {
+        console.error("Failed to play music:", error);
+        if (!waitingForUnlock) {
+            waitingForUnlock = true;
+            next.once("unlock", () => {
+                waitingForUnlock = false;
+                if (music === next && musicRequested) {
+                    next.play();
+                }
+            });
+        }
+    });
+    music = next;
+    musicRequested = true;
+    next.volume(musicVol / 50);
+    next.play();
 }
 
 
@@ -85,6 +117,7 @@ function get(key: string, opt: HowlOptions): Howl {
 }
 
 export function stopMusic(): void {
+    musicRequested = false;
     if (music) {
         music.stop();
     }

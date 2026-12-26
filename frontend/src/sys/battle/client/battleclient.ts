@@ -101,6 +101,15 @@ export class BattleControllerSingle extends BattleController {
         }
     }
 
+    emptyAction(): void {
+        if (this.state === StateEnum.NEXT_ACCEPTING) {
+            const results = this.process();
+            if (results.length > 0) {
+                this.callback(results);
+            }
+        }
+    }
+
     action(command: BattleCommand): void {
         if (this.needChanges[1]) {
             this.playerCommand = command;
@@ -247,10 +256,10 @@ export class BattleControllerSingle extends BattleController {
                 if (RandomFunction.chance(33)) {
                     const dmg = DamageFunction.calcDamageOnly(
                         commander_poke, commander.rank, commander_poke, commander.rank, {
-                            type: "damage",
-                            power: 40,
-                            special: false,
-                        }, false, false
+                        type: "damage",
+                        power: 40,
+                        special: false,
+                    }, false, false
                     );
                     commander_poke.damage(dmg);
                     actionResults.push(ResultFunction.eventPanic(commander.ctrlId, dmg));
@@ -264,7 +273,7 @@ export class BattleControllerSingle extends BattleController {
             if (RandomFunction.chance(DamageFunction.calcAccuracy(move.base, commander.rank, listener.rank))) {
                 results = this.processMove(commander, listener, move.base);
             } else {
-                results = [ResultFunction.moveActionMiss(commander.ctrlId)];
+                results = [ResultFunction.moveActionMiss(commander.ctrlId, 'evasion')];
             }
             actionResults.push(ResultFunction.eventMove(commander.ctrlId, move.base.id, results));
         }
@@ -289,7 +298,7 @@ export class BattleControllerSingle extends BattleController {
         if (action.type === "damage" || action.type === "damage_function") {
             const whenSleep = action.when?.status === "sleep";
             if (whenSleep && listenerPoke.status !== "sleep") {
-                return [ResultFunction.moveActionNoSleep(listener.ctrlId)];
+                return [ResultFunction.moveActionMiss(listener.ctrlId, 'no_sleep')];
             }
             const result = DamageFunction.calc(
                 commanderPoke, commander.rank, listenerPoke, listener.rank, move.type, action
@@ -319,25 +328,33 @@ export class BattleControllerSingle extends BattleController {
                 }
                 if (action.with) {
                     if (RandomFunction.chance(action.with.chance)) {
-                        listenerPoke.applyStatus(action.with.status);
-                        res.push(
-                            ResultFunction.moveActionStatus(
-                                listener.ctrlId,
-                                action.with.status
-                            )
-                        );
+                        if (listenerPoke.status === 'none') {
+                            listenerPoke.applyStatus(action.with.status);
+                            res.push(
+                                ResultFunction.moveActionStatus(
+                                    listener.ctrlId,
+                                    action.with.status
+                                )
+                            );
+                        }
                     }
                 }
                 return res;
             } else {
-                return [ResultFunction.moveActionNoDamage(listener.ctrlId)];
+                return [ResultFunction.moveActionMiss(listener.ctrlId, 'no_affect')];
             }
         } else if (action.type === "status") {
-            listenerPoke.applyStatus(action.status);
-            return [ResultFunction.moveActionStatus(
-                listener.ctrlId,
-                action.status
-            )];
+            if (listenerPoke.status === 'none') {
+                listenerPoke.applyStatus(action.status);
+                return [ResultFunction.moveActionStatus(
+                    listener.ctrlId,
+                    action.status
+                )];
+            } else if (listenerPoke.status === action.status) {
+                return [ResultFunction.moveActionMiss(listener.ctrlId, 'same_status')];
+            } else {
+                return [ResultFunction.moveActionMiss(listener.ctrlId, 'miss')];
+            }
         } else if (action.type === "panic") {
             listener.setPokePanic(true);
             return [ResultFunction.moveActionPanic(
